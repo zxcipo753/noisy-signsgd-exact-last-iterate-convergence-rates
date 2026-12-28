@@ -1,0 +1,740 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,textwidth=6.15in,textheight=9.05in,centering,footskip=29pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage{microtype}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Sharp last-iterate and time-average rates for noisy SignSGD},
+ pdfauthor={Qian Peng and Peiwei Wu},
+ pdfsubject={Stationarity under independent uniform gradient noise}}
+% Keep large Latin Modern delimiters and operators searchable in pdfTeX.
+\ifdefined\pdfglyphtounicode
+  \pdfgentounicode=1
+  \pdfglyphtounicode{parenleftbig}{0028}
+  \pdfglyphtounicode{parenrightbig}{0029}
+  \pdfglyphtounicode{parenleftbigg}{0028}
+  \pdfglyphtounicode{parenrightbigg}{0029}
+  \pdfglyphtounicode{parenleftBigg}{0028}
+  \pdfglyphtounicode{parenrightBigg}{0029}
+  \pdfglyphtounicode{bracketleftbig}{005B}
+  \pdfglyphtounicode{bracketrightbig}{005D}
+  \pdfglyphtounicode{floorleftbigg}{230A}
+  \pdfglyphtounicode{floorrightbigg}{230B}
+  \pdfglyphtounicode{ceilingleftbigg}{2308}
+  \pdfglyphtounicode{ceilingrightbigg}{2309}
+  \pdfglyphtounicode{summationtext}{2211}
+  \pdfglyphtounicode{summationdisplay}{2211}
+  \pdfglyphtounicode{productdisplay}{220F}
+  \pdfglyphtounicode{integraltext}{222B}
+  \pdfglyphtounicode{integraldisplay}{222B}
+  \pdfglyphtounicode{radicalbig}{221A}
+\fi
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\F}{\mathcal F}
+\newcommand{\Gbar}{\overline G}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\sign}{\operatorname{sign}}
+\newcommand{\KL}{D}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\given}{\mid}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\setlength{\parindent}{1.3em}
+\setlength{\emergencystretch}{1em}
+\clubpenalty=10000
+\widowpenalty=10000
+\raggedbottom
+
+\title{Sharp last-iterate and time-average rates\\ for noisy SignSGD}
+\author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.}
+\and Peiwei Wu}
+\date{December 28, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine how much stationarity is lost by returning the last iterate of
+SignSGD instead of a uniformly sampled iterate. The noise added before taking
+signs is independent and uniform on $[-1,1]$ in each coordinate. For smooth
+losses with bounded gradient and initial gap, in fixed dimension and with
+a constant step $T^{-1}\le\eta\le T^{-1/2}$, the worst expected squared
+gradient at time $T$ has order $\min\{1,(T\eta^{3/2})^{-1}\}$. Its time
+average has order $(T\eta)^{-1}$. At $\eta=T^{-2/3}$ the average therefore
+decays as $T^{-1/3}$ while the terminal value can stay bounded away from
+zero. A two-step entropy estimate gives the terminal upper bound. A single
+one-dimensional loss for each horizon and step attains both lower bounds
+by controlling when the walk enters a region of larger gradient.
+\end{abstract}
+
+\section{Two ways to return an iterate}\label{sec:problem}
+
+For a run of $T$ steps, how much does it matter whether one returns $X_T$
+or chooses uniformly from $X_1,\ldots,X_T$? A descent estimate controls
+the total expected squared gradient along the run. It leaves open how much
+of that total can occur near a prescribed time. We answer this question for
+a sign update whose conditional mean is exactly a gradient step.
+
+For $d\ge1$, let $\F_d$ consist of the $C^1$ functions $f\colon\R^d\to\R$
+such that, for all $x,y\in\R^d$,
+\[
+ \norm{\nabla f(x)-\nabla f(y)}_2\le\norm{x-y}_2,\qquad
+ \norm{\nabla f(x)}_\infty\le\tfrac12,\qquad f(0)-\inf f\le1.
+\]
+We impose no convexity assumption. Starting from $X_0=0$, run
+\[
+ X_{t+1}=X_t-\eta\,\sign\bigl(\nabla f(X_t)+\xi_t\bigr).
+\]
+All $\xi_{t,i}$ are independent and uniform on $[-1,1]$. The sign acts
+coordinatewise and ties have probability zero. The step $\eta$ is fixed
+during a run. Write
+\[
+ G_t(f)=\E\norm{\nabla f(X_t)}_2^2,\qquad
+ \Gbar_T(f)=\frac1T\sum_{t=1}^T G_t(f).
+\]
+For $U$ uniform on $\{1,\ldots,T\}$ and independent of the run, $\Gbar_T(f)$
+equals $\E\norm{\nabla f(X_U)}_2^2$. The gradient at the mean of the iterates
+is a different quantity.
+
+\begin{theorem}\label{thm:main}
+For every integer $d\ge1$, integer $T\ge1$ and $T^{-1}\le\eta\le T^{-1/2}$,
+put $M=\min\{1,(T\eta^{3/2})^{-1}\}$. Then
+\begin{equation}\label{eq:rates}
+\begin{aligned}
+ 2^{-17}M &\le \sup_{f\in\F_d}G_T(f)
+             \le 17\cdot 2^d d^{3/2} M,\\
+ \frac{1}{32T\eta}&\le \sup_{f\in\F_d}\Gbar_T(f)
+             \le \frac{1+d}{T\eta}.
+\end{aligned}
+\end{equation}
+For each pair $(T,\eta)$ one loss depending only on the first coordinate
+satisfies both lower bounds simultaneously.
+\end{theorem}
+
+The orders in $T$ and $\eta$ are sharp for fixed $d$. The optimal
+dimension dependence remains open. Because the loss may vary with $T$,
+a constant lower bound need not imply persistent failure on one fixed loss.
+For $\eta=T^{-s}$ the orders are as follows.
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Step exponent & Last iterate & Uniformly sampled iterate\\
+\midrule
+$s=1/2$       & $T^{-1/4}$ & $T^{-1/2}$\\
+$1/2<s<2/3$   & $T^{3s/2-1}$ & $T^{s-1}$\\
+$s=2/3$       & $1$ & $T^{-1/3}$\\
+$2/3<s<1$     & $1$ & $T^{s-1}$\\
+$s=1$         & $1$ & $1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Relation to previous results.}
+Ghadimi and Lan \cite[Theorem~2.1]{GL} analyze a randomized output for
+nonconvex stochastic gradient descent. Their sampling rule is uniform for
+constant steps. For SignSGD, Bernstein et al.\ \cite[Theorem~1]{BWAA}
+bound a time average of gradient $\ell_1$ norms using a mini-batch size
+equal to the number of steps. Safaryan and Richt\'arik
+\cite[Theorem~1, Eq.~(10)]{SR} give a constant-step bound in terms of
+coordinatewise sign success probabilities. At a nonzero gradient component
+$u_i$ our success probability is $\rho_i=(1+\abs{u_i})/2$, so their
+quantity $\sum_i(2\rho_i-1)\abs{u_i}$ is exactly $\norm{u}_2^2$, with zero
+components contributing zero. This yields the same upper rate for the
+time average, up to the choice of endpoints.
+
+Our sign has the law of the operator in Yu et al.\
+\cite[Definition~1]{Yu} at unit scales. The same update arises in the
+second variant of Algorithm~2 of Jiang et al.\ \cite{Jiang} with one
+worker, exact gradients, $\beta=1$ and unit scale. Their Theorem~4.4
+bounds the expected gradient norm at a uniformly sampled time.
+Tao, Yu and Zhang
+\cite[Theorems~1--2]{TYZ} study mini-batch SignSGD under separable noise
+and $\ell_\infty$ smoothness. Their upper estimate concerns a time average
+of $\ell_1$ norms and their lower estimate concerns the expected minimum
+of these norms along a path. Here the noise law is fixed, and the central
+question is the worst squared Euclidean gradient at a deterministic time.
+
+\paragraph{Where the extra factor comes from.}
+In one dimension suppose the loss initially has negative slope of magnitude
+$a\asymp(T\eta)^{-1/2}$. Over $T$ steps the mean displacement is
+$T\eta a$, costing order one in loss. The fluctuations in travel time are
+of order $W=\sqrt T/a\asymp T\sqrt\eta$. To keep arrivals spread over
+this window in a steeper region of slope magnitude $b$, one needs width
+of order $b\eta W$. The loss spent there is of order $b^2\eta W$, so
+$b^2$ can reach order $(T\eta^{3/2})^{-1}$ until the gradient bound
+intervenes. Section~\ref{sec:lower} makes this calculation precise.
+We begin with the converse estimate, which needs no one-dimensional
+structure.
+
+\section{Comparing two times by relative entropy}\label{sec:comparison}
+
+Each coordinate of $X_t/\eta$ has the parity of $t$. Thus consecutive
+laws have disjoint support, even for a constant loss. Comparing times
+$T$ and $T+2$ avoids this obstruction. To do so, we compare a step into
+a state $y$ with a fresh step out of $y$ and sum over all possible times
+at which to make this comparison.
+
+Let $P$ be a time-homogeneous Markov kernel on a countable space, with
+a point start and finitely many possible moves from each state. Write
+$\mu_j$ for the law at time $j$ and $\mu h$ for integration. For
+$0\le j\le T$ define laws on ordered pairs by
+\[
+ A_j(x,y)=\mu_j(x)P(x,y),\qquad
+ B_j(x,y)=\mu_{j+1}(y)P(y,x).
+\]
+Under $B_j$ the second coordinate is sampled first. The kernel used
+afterwards is $P$ itself. Write $\KL(A\Vert B)=\sum_{A>0}A\log(A/B)$,
+using natural logarithms.
+
+\begin{lemma}\label{lem:two}
+Suppose $P(x,y)>0$ implies $P(y,x)\ge\alpha>0$. For every real function
+$h$ on the state space,
+\begin{equation}\label{eq:two}
+ \abs{(\mu_T-\mu_{T+2})h}^2
+ \le \frac{2}{\alpha(T+1)^2}
+      \Biggl(\sum_{j=0}^T\KL(A_j\Vert B_j)\Biggr)\mu_{T+2}(h^2).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $A_j(x,y)\le\mu_{j+1}(y)$, we have $A_j\ll B_j$ and
+$r_j=A_j/B_j\le1/\alpha$ on the support of $B_j$. Keep all pairs with
+$A_j=0<B_j$, setting $r_j=0$ there. For $0\le r\le1/\alpha$,
+\[
+ (r-1)^2\le(2/\alpha)(r\log r-r+1).
+\]
+Indeed the function in parentheses vanishes with its derivative at one,
+has second derivative $1/r\ge\alpha$ for $r>0$, and extends continuously
+to zero. Integration gives $B_j[(r_j-1)^2]\le(2/\alpha)\KL(A_j\Vert B_j)$.
+
+Put $g_j=P^{T-j}h$ for $-1\le j\le T$ and
+$z_j(x,y)=g_j(x)-g_{j-1}(y)$. Under $B_j$, $z_j$ has conditional mean
+zero given $y$, since $Pg_j=g_{j-1}$. Under $A_j$ the expectations of
+its two terms are $\mu_jg_j=\mu_T h$ and
+$\mu_{j+1}g_{j-1}=\mu_{T+2}h$. Thus every $j$ gives the same difference
+\[
+ B_j[(r_j-1)z_j]=(\mu_T-\mu_{T+2})h.
+\]
+Computing the conditional variance under $B_j$ gives the telescope
+\begin{equation}\label{eq:tel}
+\begin{aligned}
+ B_j[z_j^2]&=\mu_{j+2}(g_j^2)-\mu_{j+1}(g_{j-1}^2),\\
+ \sum_{j=0}^T B_j[z_j^2]&=\mu_{T+2}(h^2)-\mu_1(g_{-1}^2)
+                       \le\mu_{T+2}(h^2).
+\end{aligned}
+\end{equation}
+Summing the mean identity over $j$ and applying Cauchy--Schwarz
+jointly over times and pairs gives
+\[
+ (T+1)^2\abs{(\mu_T-\mu_{T+2})h}^2
+ \le\Biggl(\sum_{j=0}^T B_j[(r_j-1)^2]\Biggr)
+    \Biggl(\sum_{j=0}^T B_j[z_j^2]\Biggr).
+\]
+The entropy bound and \eqref{eq:tel} give \eqref{eq:two}.
+\end{proof}
+
+No invariant law or reversibility is needed. In particular, replacing
+$P(y,x)$ by a conditional law of the previous state would change the
+conditional mean used in \eqref{eq:tel}.
+
+\section{Upper bounds for the signed walk}\label{sec:upper}
+
+Shift $f$ by its infimum, so $f\ge0$ and $f(0)\le1$. This preserves the
+walk. Continue it for two extra steps with the same $\eta$. We abbreviate
+$G_t(f)$ to $G_t$, and set $u(x)=\nabla f(x)$. For $y=x+\eta e$ with
+$e\in\{-1,1\}^d$, uniform noise gives the transition probability
+\begin{equation}\label{eq:kernel}
+ P(x,y)=\prod_{i=1}^d\frac{1-e_i u_i(x)}{2}.
+\end{equation}
+Indeed $e_i=1$ precisely when $\xi_{t,i}<-u_i(x)$, up to a null event.
+Thus $\E[e\given x]=-u(x)$, $\norm e_2^2=d$, and every reverse step
+has probability at least $4^{-d}$.
+
+\paragraph{Descent.}
+Integrating the gradient along the step gives
+$f(y)\le f(x)+\eta u(x)\cdot e+d\eta^2/2$. Taking expectations and
+summing yields
+\begin{equation}\label{eq:descent}
+\begin{aligned}
+ \mu_{t+1}f&\le\mu_t f-\eta G_t+d\eta^2/2,\\
+ \sum_{j=0}^T G_j&\le \eta^{-1}+(T+1)d\eta/2\le (1+d)/\eta .
+\end{aligned}
+\end{equation}
+Here $T\eta^2\le1$. Dropping $G_0$ proves the claimed upper bound for
+$\Gbar_T$, including the last time in the sum.
+
+\paragraph{Entropy of the ordered pairs.}
+Write $H(\mu)=-\sum_x\mu(x)\log\mu(x)$ with $0\log0=0$. Expanding the
+relative entropy gives
+\[
+ \KL(A_j\Vert B_j)=H(\mu_{j+1})-H(\mu_j)
+          +\E_{A_j}\log\frac{P(x,y)}{P(y,x)}.
+\]
+Replacing $u(y)$ by $u(x)$ in the reverse product changes the logarithm
+by at most $2\norm{u(y)-u(x)}_1\le2d\eta$, since $1+e_i u_i\ge1/2$.
+After this replacement the conditional expected log ratio given $x$ is
+\[
+ \sum_{i=1}^d u_i(x)\log\frac{1+u_i(x)}{1-u_i(x)}
+ \le \tfrac83\norm{u(x)}_2^2 .
+\]
+The derivative of $\log((1+v)/(1-v))$ is at most $8/3$ for $\abs v\le1/2$.
+Each coordinate has at most $T+2$ possible values at time $T+1$, so
+$H(\mu_{T+1})\le d\log(T+2)$. Telescoping from $H(\mu_0)=0$ and using
+\eqref{eq:descent}, we obtain
+\begin{equation}\label{eq:entropy}
+ \sum_{j=0}^T\KL(A_j\Vert B_j)
+ \le d\log(T+2)+\frac{8(1+d)}{3\eta}+2d(T+1)\eta
+ \le \frac{12d}{\eta}.
+\end{equation}
+The last bound uses $\log(T+2)\le2\sqrt T\le2/\eta$ and
+$(T+1)\eta^2\le2$.
+
+\paragraph{The loss as a test function.}
+A bounded gradient allows the loss itself to be unbounded. To use
+Lemma~\ref{lem:two} with $h=f$, observe that $\abs{f(y)-f(x)}\le d\eta/2$.
+Expanding $f(y)^2$ around $f(x)$, using $f(x)\ge0$ and conditional
+descent for the linear term, gives
+\[
+ \mu_{t+1}(f^2)\le \mu_t(f^2)+d\eta^2\mu_t f+d^2\eta^2/4.
+\]
+For $t\le T+2$, \eqref{eq:descent} gives $\mu_t f\le1+3d/2$, since
+$(T+2)\eta^2\le3$. Consequently
+\begin{equation}\label{eq:second}
+ \mu_{T+2}(f^2)\le1+3d(1+3d/2+d/4)\le10d^2 .
+\end{equation}
+Insert \eqref{eq:entropy} and \eqref{eq:second} into \eqref{eq:two}
+with $\alpha=4^{-d}$. Since $\sqrt{240}<16$, this gives
+\[
+ \abs{(\mu_T-\mu_{T+2})f}
+ \le \frac{16\cdot 2^d d^{3/2}}{(T+1)\sqrt\eta}.
+\]
+Two applications of \eqref{eq:descent} give
+\[
+ \eta G_T\le \eta(G_T+G_{T+1})
+            \le(\mu_T-\mu_{T+2})f+d\eta^2.
+\]
+As $T\eta^{5/2}\le1$, the resulting $d\eta$ term in the bound for $G_T$
+is at most $d/(T\eta^{3/2})$. Combining with $G_T\le d/4$ proves the
+terminal upper bound in \eqref{eq:rates}.
+
+\section{Passage times in one dimension}\label{sec:passage}
+
+Write $f'=-c$, with $0\le c\le1/2$. In units of $\eta$, the walk at
+cell $i$ moves one cell to the right with probability $p_i=(1+c_i)/2$,
+where $c_i=c(i\eta)$. We need the time to cross a succession of cells
+in which $c_i$ increases. A walk can return to cells of smaller drift,
+so the passage moments at cell $i$ depend on the drift to its left.
+
+\begin{lemma}\label{lem:passage}
+Suppose that strictly to the left of a target cell the drift is at
+least $a>0$ and equals $a$ on a left half-line. Successive passage times
+between first visits to adjacent cells on the way to the target are
+independent. If $m_i,v_i$ are the mean and variance, in steps, of the
+passage from $i$ to $i+1$, then for $q_i=1-p_i$ and $\rho_i=q_i/p_i$,
+\begin{equation}\label{eq:rec}
+ m_i=\frac{1+q_i m_{i-1}}{p_i},\qquad
+ v_i=\rho_i v_{i-1}+q_i(m_{i-1}+m_i)^2.
+\end{equation}
+For homogeneous drift $u>0$ the mean and variance are
+\begin{equation}\label{eq:hom}
+ m(u)=1/u,\qquad V(u)=(1-u^2)/u^3 .
+\end{equation}
+In particular $m_i\le1/a$ and $v_i\le V(a)\le a^{-3}$.
+\end{lemma}
+
+\begin{proof}
+Use the same uniform coins for the walk and a homogeneous walk of drift
+$a$ starting at $i$. Up to the first visit to $i+1$, each increment of the
+former is at least that of the latter. For the homogeneous displacement
+$S_n$, with $p=(1+a)/2$ and $q=1-p$, the probability of taking more
+than $n$ steps for the original passage is at most
+\[
+ \Pr(S_n\le0)\le\E(q/p)^{S_n/2}=(2\sqrt{pq})^n .
+\]
+Thus both moments are finite. At each first visit the state is prescribed
+and subsequent coins are independent of the past, proving the asserted
+independence.
+
+A left first step adds two independent passages after that step, one to
+return to $i$ and a new attempt to reach $i+1$. A right step ends the
+passage immediately. Conditioning on the first step gives
+\[
+ m_i=1+q_i(m_{i-1}+m_i),\qquad
+ v_i=q_i(v_{i-1}+v_i)+p_iq_i(m_{i-1}+m_i)^2.
+\]
+Rearrangement gives \eqref{eq:rec}, and constant solutions give
+\eqref{eq:hom}. Start with those solutions at drift $a$ on the left.
+Both right sides of \eqref{eq:rec} increase in the preceding moments and
+decrease in the drift, with $m_i$ substituted into the variance equation.
+Induction proves the bounds. The recurrence is important here because
+stochastic domination alone need not order variances.
+\end{proof}
+
+We also use a maximal inequality. For independent centered increments
+of variance at most one, let $Z_j$ be their partial sums, $Z_0=0$.
+Then $\Pr(\max_{j\le n}\abs{Z_j}\ge u)\le n/u^2$ for $u>0$.
+Indeed, on the event of a first crossing at $j$, the remaining sum has
+conditional mean zero. The contribution of this event to $\E Z_n^2$ is
+at least $u^2$ times its probability. Sum over $j$ and use $\E Z_n^2\le n$.
+
+\section{One loss giving both lower bounds}\label{sec:lower}
+
+Choose a shallow slope magnitude $a$, a candidate terminal slope magnitude
+$b$, and a time scale $W$ by
+\[
+ a=\frac1{4\sqrt{T\eta}},\qquad b=\frac{\sqrt M}{64},\qquad
+ W=\frac{\sqrt T}{a}=4T\sqrt\eta .
+\]
+We have $a\le1/4$, $b\le1/64$, and
+\begin{equation}\label{eq:scales}
+ \frac ba=\frac1{16}\min\{\sqrt{T\eta},\eta^{-1/4}\},\qquad
+ b^2\eta W\le\frac1{1024}.
+\end{equation}
+In both cases below set $f(x)=-\int_0^x c(z)\,dz$. We specify a continuous
+piecewise linear $c$ in $[0,1/2]$ with slopes of magnitude at most one
+and with $c=0$ sufficiently far to the right. Thus $f'$ is $1$-Lipschitz
+and the initial gap is the area under $c$ to the right of zero.
+
+\subsection{When the shallow slope suffices}
+
+If $b<4a$, take $c=a$ on $(-\infty,D]$, where $D=1/(2a)$, taper it
+linearly to zero over length $a$, and keep it zero afterwards. The gap
+is $1/2+a^2/2<1$. Couple the walk to the constant-drift walk until it
+reaches or exceeds $D$. The deterministic displacement up to time $T$
+is at most $T\eta a=1/(16a)$. Applying the maximal inequality to the
+centered unit increments, we find
+\[
+ \Pr\left(\max_{t\le T} X_t\ge D\right)
+ \le\frac{T\eta^2}{(D-T\eta a)^2}=\frac{16\eta}{49}<\frac12.
+\]
+On the complementary event all gradient magnitudes through time $T$ are
+$a$. This gives $G_t\ge a^2/2=1/(32T\eta)$ for every such $t$, and
+$a^2/2\ge b^2/32=2^{-17}M$.
+
+\subsection{Timing a rise in the slope}\label{sec:ramp}
+
+Suppose $b\ge4a$. Now $a\le1/256$ and $\eta\le64^{-4}$ by
+\eqref{eq:scales}. Set
+\[
+ r=\ceil{\frac{b-a}{\eta}},\qquad h=\floor{\frac1{8b\eta}},\qquad
+ L=r+h,\qquad \delta=\frac{b-a}{r}.
+\]
+Keep $c=a$ up to $N\eta$, where the integer $N$ will be chosen below.
+Raise $c$ linearly to $b$ over $r$ cells, keep it at $b$ for $2h$ cells,
+then decrease it linearly to zero over distance $b$. The drift then stays
+zero. The rise per cell is $\delta\le\eta$. Since $1/(8b\eta)\ge2$,
+the distance from the midpoint to either edge of the plateau satisfies
+\[
+ \frac1{16b}\le h\eta\le\frac1{8b}.
+\]
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1pt,y=1pt,font=\small]
+ \draw[->] (-26,0) -- (340,0) node[right] {$x$};
+ \draw[->] (0,-5) -- (0,74) node[above] {$c$};
+ \draw[densely dotted] (0,56) -- (150,56);
+ \foreach \pos/\height in {102/20,150/56,210/56,270/56}
+   \draw[densely dotted] (\pos,0) -- (\pos,\height);
+ \draw[line width=1.05pt] (-26,20) -- (102,20) -- (150,56)
+   -- (270,56) -- (326,0) -- (334,0);
+ \node[below] at (0,0) {$0$};
+ \node[below] at (102,0) {$N\eta$};
+ \node[below] at (210,0) {$(N+L)\eta$};
+ \node[above left] at (0,20) {$a$};
+ \node[left] at (0,56) {$b$};
+ \node at (126,13) {$r\eta$};
+ \node at (180,13) {$h\eta$};
+ \node at (240,13) {$h\eta$};
+ \fill (210,56) circle (2.2pt);
+ \node[above=2pt] at (210,56) {first hit at time $\tau$};
+\end{tikzpicture}
+\caption{The drift $c=-f'$ in the rising case, drawn schematically.
+Moving the ramp changes the time spent on the initial slope. The law of
+the passage from the ramp start to the marked midpoint stays fixed.}
+\label{fig:drift}
+\end{figure}
+
+\paragraph{Choosing the starting cell.}
+Use indices relative to the start of the ramp, so $c_i=a$ for $i<0$
+and $c_i=a+\delta\min(i,r)$ for $0\le i<L$. Let $\sigma$ count the
+steps from the first visit to the ramp start to the first visit to the
+midpoint. The constant region extends to $-\infty$, so the law of
+$\sigma$ includes all returns to that region and is independent of $N$.
+Initialize \eqref{eq:rec} at $m_{-1}=1/a$ and $v_{-1}=V(a)$. By
+Lemma~\ref{lem:passage},
+\[
+ m_*=\E\sigma=\sum_{i=0}^{L-1}m_i\le L/a,\qquad
+ v_*=\Var\sigma=\sum_{i=0}^{L-1}v_i\le L/a^3.
+\]
+The integer lengths leave room for this entire mean. Indeed,
+$1/(Ta\eta)=16a$, whence
+\begin{equation}\label{eq:room}
+ \frac{L}{Ta}\le16a(b+\eta)+\frac{2a}{b}
+ \le\frac{1+1/64}{16}+\frac12<\frac23,\qquad
+ \frac{8W}{T}=32\sqrt\eta\le\frac1{128}.
+\end{equation}
+We can therefore place the ramp at
+\begin{equation}\label{eq:place}
+ N=\floor{a(T-8W-m_*)},\qquad 0\le N\le Ta .
+\end{equation}
+This puts the mean arrival within $1/a$ steps of $T-8W$.
+The area under the same profile, including the entire taper, is
+\begin{equation}\label{eq:gap}
+\begin{aligned}
+ f(0)-\inf f&=aN\eta+\tfrac12(a+b)r\eta+2bh\eta+\tfrac12 b^2\\
+ &\le \tfrac1{16}+b(b+\eta)+\tfrac14+\tfrac12 b^2<1.
+\end{aligned}
+\end{equation}
+
+\paragraph{Reaching the midpoint.}
+Let $\tau$ be the first visit to $(N+L)\eta$ from zero. The first $N$
+passages have the homogeneous law and are independent of the rest.
+By \eqref{eq:room}--\eqref{eq:place},
+\begin{equation}\label{eq:hit}
+\begin{aligned}
+ T-8W-1/a<\E\tau&=N/a+m_*\le T-8W,\\
+ \Var\tau&=NV(a)+v_*\le(N+L)/a^3\le\tfrac53 W^2 .
+\end{aligned}
+\end{equation}
+Chebyshev's inequality gives probability at most $5/48$ of deviating by
+at least $4W$ from the mean. Since the rounding error is less than
+$1/a\le W$, we have
+\begin{equation}\label{eq:window}
+ \Pr(T-13W\le\tau\le T-4W)\ge43/48 .
+\end{equation}
+
+\paragraph{Remaining on the plateau.}
+Condition on any attainable $\tau$ in \eqref{eq:window}. Use fresh coins
+for a homogeneous walk of drift $b$ from the midpoint. This coupling
+holds until exit, and $n=\floor{13W}$ steps cover the remaining time.
+The deterministic displacement is at most
+$13W\eta b\le13/(1024b)<1/(32b)$ by \eqref{eq:scales}. An exit would
+require a centered displacement of magnitude at least $1/(32b)$.
+The probability of such a displacement is at most
+\begin{equation}\label{eq:stay}
+ n\eta^2(32b)^2\le13\eta<1/8
+\end{equation}
+by the maximal inequality. The joint probability of reaching the
+midpoint in the window and staying on the plateau through $T$ is at
+least $(43/48)(7/8)>1/2$. Before the first visit, a nearest-neighbor
+path cannot have crossed the midpoint. Thus on this event $c(X_t)\ge a$
+throughout and $c(X_T)=b$. We obtain $G_T\ge b^2/2$ and
+$\Gbar_T\ge a^2/2$, as required.
+
+\begin{proof}[Completion of the proof of Theorem~\ref{thm:main}]
+In both cases take $f_d(x)=f(x_1)$ in dimension $d$. The gradient has
+only its first component nonzero, its Lipschitz bound is unchanged, and
+the gap is identical. The first coordinate has exactly the law just
+analyzed. This transfers both lower estimates to $\F_d$ and completes
+the proof together with Section~\ref{sec:upper}.
+\end{proof}
+
+\section{The logarithmic delay at the critical step}\label{sec:critical}
+
+The uniform variance estimate \eqref{eq:hit} suffices for the rates.
+It does not explain why \eqref{eq:place} subtracts the full passage mean.
+At $\eta=T^{-2/3}$ the mean time spent crossing the ramp is larger than
+the fluctuation scale $W$ by a logarithmic factor. We compute both
+moments and show what happens if the ramp is placed using only the time
+on the shallow slope.
+
+\subsection{Accounting for returns to smaller drifts}
+
+Use the relative coordinates of Section~\ref{sec:ramp}. Set
+$u_i=1/c_i$, $w_i=V(c_i)$ and let $e_i=m_i-u_i$, $d_i=v_i-w_i$ be
+the errors from treating cell $i$ as if all cells to its left had drift
+$c_i$. The errors vanish at $-1$. Subtracting the homogeneous equations
+from \eqref{eq:rec} gives
+\begin{equation}\label{eq:err}
+\begin{aligned}
+ e_i&=\rho_i(e_{i-1}+u_{i-1}-u_i),\\
+ d_i&=\rho_i(d_{i-1}+w_{i-1}-w_i)
+       +q_i\bigl[(m_{i-1}+m_i)^2-4u_i^2\bigr].
+\end{aligned}
+\end{equation}
+Since $u_i,w_i$ are nonincreasing, the first line gives $e_i\ge0$.
+Then $m_{i-1}\ge u_{i-1}\ge u_i$ and $m_i\ge u_i$, so $d_i\ge0$ as well.
+
+For any prefix $0\le i<k\le L$, put $\rho=(1-a)/(1+a)$. Summing the
+first line of \eqref{eq:err} with $\rho_i\le\rho$ gives
+\[
+ E_k:=\sum_{i=0}^{k-1}e_i\le\rho(E_k+1/a),
+ \qquad E_k\le\frac{1-a}{2a^2}.
+\]
+For the second line, $m_{i-1}+m_i+2u_i\le4/a$, and
+\[
+ \sum_{i=0}^{k-1}(m_{i-1}+m_i-2u_i)
+ \le 2E_k+1/a\le a^{-2}.
+\]
+Factoring the difference of squares and using $q_i\le1/2$ bounds the
+sum of the last terms in \eqref{eq:err} by $2/a^3$. As $w_{-1}\le a^{-3}$
+and $(1-\rho)^{-1}\le1/a$, we get
+\begin{equation}\label{eq:varerr}
+ 0\le\sum_{i=0}^{k-1}d_i
+ \le\frac{\rho a^{-3}+2a^{-3}}{1-\rho}\le3a^{-4}.
+\end{equation}
+Neither error bound grows with the number of cells.
+
+Let $\sigma_j$ be the time from the first visit to the ramp start to the
+first subsequent visit to relative cell $r+j$, where $0\le j\le h$.
+Thus $\sigma_0$ ends at the plateau entrance and $\sigma_h=\sigma$.
+Put $\lambda=\log(b/a)$. For every such $j$,
+\begin{equation}\label{eq:integral}
+\begin{aligned}
+ \E\sigma_j&=\delta^{-1}\lambda+j/b+R_m,
+ & 0\le R_m&\le a^{-2},\\
+ \Var\sigma_j&=\delta^{-1}\bigl[\tfrac12(a^{-2}-b^{-2})-\lambda\bigr]
+                 +jV(b)+R_v,
+ &0\le R_v&\le 4a^{-4}.
+\end{aligned}
+\end{equation}
+To see this, for decreasing $\psi$ the sum of $\psi(c_i)$ over
+$0\le i<r$ exceeds $\delta^{-1}\int_a^b\psi(u)\,du$ by a quantity in
+$[0,\psi(a)-\psi(b)]$, by comparing left and right sums. Apply this to
+$1/u$ and $V(u)=u^{-3}-u^{-1}$. Add the $j$ homogeneous terms, and then
+the errors for the whole prefix. The mean error is at most
+$1/a+(1-a)/(2a^2)$ and the variance error at most $a^{-3}+3a^{-4}$.
+Independence in Lemma~\ref{lem:passage} justifies summing variances.
+
+\subsection{Arrival at the critical scale}
+
+\begin{proposition}\label{prop:crit}
+Take $\eta=T^{-2/3}$ and let $T\to\infty$. For the placement
+\eqref{eq:place}, with $\lambda=\tfrac16\log T-\log16$,
+\begin{equation}\label{eq:rampasym}
+\begin{aligned}
+ \E\sigma_0&=T^{2/3}\lambda+O(T^{1/3}),\\
+ \E\sigma&=T^{2/3}(\lambda+512)+O(T^{1/3}),\\
+ \Var\sigma_j&=8T-T^{2/3}\lambda+O(T^{2/3})\qquad(0\le j\le h).
+\end{aligned}
+\end{equation}
+The full time from the origin to the midpoint satisfies
+\begin{equation}\label{eq:asym}
+ \Var\tau=16T^{4/3}-16T\lambda+O(T).
+\end{equation}
+In particular $\Var\tau/W^2\to1$.
+\end{proposition}
+
+\begin{proof}
+Eventually $b\ge4a$, and $a=T^{-1/6}/4$, $b=1/64$, $W=4T^{2/3}$.
+The ceiling in $r$ gives $\delta^{-1}=r/(b-a)=T^{2/3}+O(1)$ since
+$b-a$ stays bounded away from zero. Also $h=8T^{2/3}+O(1)$.
+In \eqref{eq:integral}, $h/b=512T^{2/3}+O(1)$, whereas
+$jV(b)=O(T^{2/3})$ uniformly in $j$. The bounds on $R_m,R_v$ are
+$O(T^{1/3})$ and $O(T^{2/3})$, respectively, proving
+\eqref{eq:rampasym}. With $0\le\epsilon<1/a$ the rounding error in
+$N/a$, we have
+\[
+ \Var\tau=(T-8W-m_*-\epsilon)(a^{-2}-1)+v_* .
+\]
+Substitute $a^{-2}=16T^{1/3}$, $m_*=\E\sigma$ and $v_*=\Var\sigma$.
+Only $T a^{-2}$ and the logarithmic part of
+$-m_*a^{-2}$ exceed order $T$, giving \eqref{eq:asym}.
+\end{proof}
+
+For any fixed $1/2\le s<1$ and $\eta=T^{-s}$, we again have
+$\Var\tau/W^2\to1$. Indeed $b/a\to\infty$, $a\to0$, and
+\eqref{eq:room} implies $L/(Ta)\to0$, $W/T\to0$. Hence $N/(Ta)\to1$,
+$NV(a)/W^2\to1$ and $v_*/W^2\le L/(Ta)\to0$.
+
+\paragraph{Timing only the first slope.}
+At $\eta=T^{-2/3}$ instead use $N_0=\floor{a(T-8W)}$, still satisfying
+\eqref{eq:gap}. Fix $u\in(0,b]$. Once $a<u$, let $D_u$ be the first
+visit from zero to relative cell $\ceil{(u-a)/\delta}$. Summing
+$m_i\ge1/c_i$ and comparing with the integral gives
+\[
+ \E D_u-T\ge-8W-1/a+\delta^{-1}\log(u/a)
+ \ge T^{2/3}\bigl(\log(u/a)-32\bigr)-1/a.
+\]
+The right side has order $T^{2/3}\log T$. Since $\Var D_u\le(5/3)W^2$
+by the cell count in \eqref{eq:hit}, Chebyshev's inequality gives
+$\Pr(D_u\le T)=O_u((\log T)^{-2})$. Every path with $c(X_T)\ge u$
+visits that cell, so $G_T\le u^2+b^2\Pr(D_u\le T)$. Letting $T\to\infty$
+and then $u\downarrow0$ gives $G_T\to0$ for this placement.
+
+\section{Finite examples and verification}\label{sec:examples}
+
+For a moderate horizon take $T=4096$, $\eta=1/R$ and the shape in
+Figure~\ref{fig:drift}. Let $a=A/R$, $b=B/R$, start the ramp at cell
+$N$, and use $B-A$ rising cells followed by $J$ plateau cells and $B$
+taper cells. These choices are independent of \eqref{eq:place}. The
+initial gap is $(2NA+2B^2-A^2+2BJ)/(2R^2)$, at most one in each row.
+
+\begin{center}
+\begin{tabular}{@{}rrrrrccc@{}}
+\toprule
+$R$ & $A$ & $B$ & $N$ & $J$ & $G_T$ & $\Gbar_T$ & $G_T/\Gbar_T$\\
+\midrule
+64  & 4  & 11  & 201 & 289 & 0.020810 & 0.009254 & 2.24\\
+256 & 34 & 120 & 450 & 303 & 0.147108 & 0.040531 & 3.62\\
+512 & 96 & 241 & 628 & 615 & 0.202774 & 0.055719 & 3.63\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Each displayed decimal is rounded down, with error strictly less than
+one unit in its last place. The companion script propagates probability
+masses on the lattice, rounding down in multiples of $2^{-112}$ and
+discarding paths that leave a finite interval. The missing mass is
+nondecreasing and remains below $2^{-40}$. Multiplying its final value
+by $b^2$ bounds the error in either gradient statistic. The ratio bounds
+use opposite endpoints of the two enclosures.
+
+The script tests \eqref{eq:tel} on a nonreversible planar chain and
+checks \eqref{eq:rec} by forward propagation with a geometric tail bound.
+For six larger pairs $(T,\eta)$ it encloses passage moments and checks
+the placement, gap and probability estimates together. The general
+bounds and limits rely solely on the proofs above.
+
+\section*{Author contributions and use of AI}
+Qian Peng and Peiwei Wu conceived the research program, shaped the framework and proof strategy, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+
+\begingroup
+\small
+\begin{thebibliography}{9}
+\bibitem{BWAA}
+J.~Bernstein, Y.-X.~Wang, K.~Azizzadenesheli and A.~Anandkumar.
+\href{https://proceedings.mlr.press/v80/bernstein18a.html}{signSGD: Compressed optimisation for non-convex problems}.
+In \emph{Proceedings of the 35th International Conference on Machine Learning},
+PMLR \textbf{80} (2018), 560--569.
+
+\bibitem{GL}
+S.~Ghadimi and G.~Lan.
+\href{https://doi.org/10.1137/120880811}{Stochastic first- and zeroth-order methods for nonconvex stochastic programming}.
+\emph{SIAM Journal on Optimization} \textbf{23} (2013), no.~4, 2341--2368.
+
+\bibitem{Jiang}
+W.~Jiang, D.~Yu, S.~Yang, W.~Yang, Z.~Li and L.~Zhang.
+Better convergence guarantees for sign-based momentum methods.
+\href{https://arxiv.org/abs/2507.12091}{arXiv:2507.12091} (2026).
+
+\bibitem{SR}
+M.~Safaryan and P.~Richt\'arik.
+\href{https://proceedings.mlr.press/v139/safaryan21a.html}{Stochastic sign descent methods: New algorithms and better theory}.
+In \emph{Proceedings of the 38th International Conference on Machine Learning},
+PMLR \textbf{139} (2021), 9224--9234.
+
+\bibitem{TYZ}
+H.~Tao, D.~Yu and L.~Zhang.
+When and why SignSGD outperforms SGD: A theoretical study based on
+$\ell_1$-norm lower bounds.
+\emph{Advances in Neural Information Processing Systems} (2026).
+\href{https://arxiv.org/abs/2605.06615}{arXiv:2605.06615}.
+
+\bibitem{Yu}
+D.~Yu, R.~Pan, Y.~Liu, D.~Zou and T.~Zhang.
+StoSignSGD: Unbiased structural stochasticity fixes SignSGD for training
+large language models.
+\href{https://arxiv.org/abs/2604.15416}{arXiv:2604.15416} (2026).
+\end{thebibliography}
+\endgroup
+
+\end{document}
