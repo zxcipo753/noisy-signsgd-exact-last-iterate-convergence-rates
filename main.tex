@@ -1315,23 +1315,27 @@ the path comparisons and \eqref{eq:travel}. Three additional steps test
 the interior and both ends of the ramp. The general bounds and
 limits rely on the proofs above.
 
-\paragraph{Scope of the formal proofs.}
-A separate Lean~4 development proves the fixed-dimensional bounds
-$2^{-17}M\le\sup G_T\le17\cdot2^d d^{3/2}M$ and
-$1/(32n)\le\sup\Gbar_T\le(1+d)/n$, with one joint witness obtained
-by a discrete clock. It also proves the one-sided part of
-Lemma~\ref{lem:two} for $s=0$, Lemma~\ref{lem:passage} and
-Proposition~\ref{prop:crit}. The two-sided comparison \eqref{eq:two},
-the explicit $6\cdot2^d d$ bound, the matching dimension dependence
-in Theorem~\ref{thm:main}, the variable-step bounds in
-Section~\ref{sec:steps} and the gap bounds \eqref{eq:gaprate} are
-proved analytically here and lie outside that development. The clock
-construction differs from the passage-time proof in
-Section~\ref{sec:lower}. The critical expansion uses the placement
-in \eqref{eq:place}.
+\subsection*{Formalization}
+The accompanying Lean~4 development proves all five numbered results.
+For Theorem~\ref{thm:main} it gives both rates over the full parameter
+range, a common lower witness and the stated first-coordinate bounds.
+It proves both comparisons in Lemma~\ref{lem:two} on every admissible
+interval, the passage laws in Lemma~\ref{lem:passage} and the critical
+expansions and limit in Proposition~\ref{prop:crit}. For
+Theorem~\ref{thm:steps} it proves the minimax bounds, including one
+loss for all predictable rules and a feasible randomized rule for the
+upper bound.
+
+The formal proofs use a discrete clock for the scalar witness and a
+different coupled loss for the dimension-dependent lower bound.
+The sharper constant $6\cdot2^d d$ in the fixed-dimensional estimate,
+the mistimed placement in Section~\ref{sec:critical} and the initial-gap
+extension \eqref{eq:gaprate} in Section~\ref{sec:gap} remain analytic.
+The companion Python program checks the numerical examples in
+Section~\ref{sec:examples} separately.
 
 \section*{Author contributions and use of AI}
-Qian Peng and Peiwei Wu conceived the research program, shaped the framework and proof strategy, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+Qian Peng and Peiwei Wu conceived the research program, shaped the theoretical framework and proof strategy, reviewed and revised the manuscript and the Lean 4 formalization scope, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, Lean 4 formalization, verification scripting, and manuscript drafting.
 
 \begingroup
 \small

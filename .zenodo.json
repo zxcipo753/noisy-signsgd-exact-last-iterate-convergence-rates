@@ -15,7 +15,7 @@
       "affiliations": []
     }
   ],
-  "description": "<p>For SignSGD with independent uniform perturbations on [−1, 1] in each coordinate, write n = Tη and B = 1 + dη log(1 + n). The worst expected squared Euclidean gradient norm at the last iterate has order dη + B min{1, √(B/η)/n}. The worst time average over steps 1 through T has order dη + 1/n. The constants are universal for all dimensions d, horizons T ≥ 1 and constant steps 1/T ≤ η ≤ 1/√T. The loss has Euclidean 1-Lipschitz gradient, partial derivatives bounded in magnitude by 1/2 and initial gap at most one.</p><p>A two-sided comparison of the laws two steps apart yields a bound independent of the smallest reverse transition probability. A coupled construction starting at a global minimum makes the dimension-dependent logarithm necessary. The results also separate the contribution of an arbitrary initial gap from that of the noise. In fixed dimension, predictable nonnegative steps with total in [n − w, n] and sum of squares at most Q have optimal worst-case terminal order 1/(1 + w + √(nQ)), for 1 ≤ n ≤ √T, 0 ≤ w ≤ n and n²/T ≤ Q ≤ 1. A one-dimensional passage-time calculation identifies the logarithmic delay at the critical step.</p>",
+  "description": "For SignSGD with independent uniform perturbations on [−1, 1] in each coordinate, write n = Tη and B = 1 + dη log(1 + n). The worst expected squared Euclidean gradient norm at the last iterate has order dη + B min{1, √(B/η)/n}. The worst time average over steps 1 through T has order dη + 1/n. The constants are universal for all dimensions d, horizons T ≥ 1 and constant steps 1/T ≤ η ≤ 1/√T. The loss has Euclidean 1-Lipschitz gradient, partial derivatives bounded in magnitude by 1/2 and initial gap at most one.\n\nA two-sided comparison of the laws two steps apart yields a bound independent of the smallest reverse transition probability. A coupled construction starting at a global minimum makes the dimension-dependent logarithm necessary. The results also separate the contribution of an arbitrary initial gap from that of the noise. In fixed dimension, predictable nonnegative steps with total in [n − w, n] and sum of squares at most Q have optimal worst-case terminal order 1/(1 + w + √(nQ)), for 1 ≤ n ≤ √T, 0 ≤ w ≤ n and n²/T ≤ Q ≤ 1. A one-dimensional passage-time calculation identifies the logarithmic delay at the critical step.\n\nThe Lean 4 proofs cover all five numbered results, including the joint rates, both entropy comparisons, the passage laws, the critical expansions and the minimax bounds for predictable steps.",
   "keywords": [
     "SignSGD",
     "nonconvex optimization",
@@ -30,9 +30,22 @@
       "relation": "isSupplementedBy",
       "resource_type": "software",
       "scheme": "url"
+    },
+    {
+      "identifier": "10.5281/zenodo.25747861",
+      "relation": "isVersionOf",
+      "scheme": "doi",
+      "resource_type": "publication-preprint"
     }
   ],
-  "version": "1.1.0",
+  "version": "1.1.1",
   "access_right": "open",
-  "license": "cc-by-4.0"
+  "license": "cc-by-4.0",
+  "contributors": [
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485",
+      "type": "ContactPerson"
+    }
+  ]
 }

@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Please cite the accompanying paper when using these results or verification code."
 title: "Sharp last-iterate and time-average rates for noisy SignSGD"
-version: "1.1.0"
+version: "1.1.1"
 type: software
 date-released: "2026-12-28"
 repository-code: "https://github.com/zxcipo753/noisy-signsgd-exact-last-iterate-convergence-rates"
@@ -30,5 +30,6 @@ preferred-citation:
     - family-names: Wu
       given-names: Peiwei
       orcid: "https://orcid.org/0009-0008-3096-1669"
+  doi: "10.5281/zenodo.25747861"
   year: 2026
   month: 12
