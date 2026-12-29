@@ -3,60 +3,59 @@
 **Qian Peng** (corresponding author, [qianpeng@student.unimelb.edu.au](mailto:qianpeng@student.unimelb.edu.au)) and **Peiwei Wu**  
 December 28, 2026
 
-[Read the paper](main.pdf) · [LaTeX source](main.tex) · [Verification script](verify.py) · [Citation metadata](CITATION.cff)
+[Paper](main.pdf) · [Source](main.tex) · [Finite checks](verify.py) · [Citation metadata](CITATION.cff)
 
-## Result
+[First public deposit](https://doi.org/10.5281/zenodo.25747862) · [All deposits](https://doi.org/10.5281/zenodo.25747861)
 
-Start at zero and take $T$ steps of SignSGD with a constant step $T^{-1}\leq\eta\leq T^{-1/2}$. Each coordinate receives independent uniform noise on $[-1,1]$ before the sign is taken. The loss has a Euclidean 1-Lipschitz gradient, each partial derivative has magnitude at most $1/2$, and the initial gap is at most one.
+The first deposit establishes the fixed-dimensional rates. The manuscript here gives matching bounds jointly in dimension, horizon and step size, including the cost of starting at a global minimum. The separate formal development described in Section 9 covers the original bounds. The dimension, schedule and initial-gap refinements have analytic proofs.
 
-Write $G_t=\mathbb E\|\nabla f(X_t)\|_2^2$. Theorem 1 gives matching bounds for every integer $T\geq1$ in fixed dimension $d$.
+## Results
 
-| Output | Statistic | Worst-case order |
+Starting at zero, take $T$ sign steps of constant length $\eta$ in each coordinate, with $T^{-1}\le\eta\le T^{-1/2}$. Before each sign operation add a fresh independent uniform vector on $[-1,1]^d$ to the gradient. The loss has Euclidean 1-Lipschitz gradient, partial derivatives bounded in magnitude by $1/2$ and initial gap at most one.
+
+Write $G_t=\mathbb E\|\nabla f(X_t)\|_2^2$, $n=T\eta$ and $B=1+d\eta\log(1+n)$. Theorem 1 gives the following worst-case orders with universal constants.
+
+| Output | Statistic | Order |
 | --- | --- | --- |
-| Deterministic final iterate | $G_T$ | $\min\{1,1/(T\eta^{3/2})\}$ |
-| Independently and uniformly sampled iterate | $\overline G_T=T^{-1}\sum_{t=1}^T G_t$ | $1/(T\eta)$ |
+| Final iterate | $G_T$ | $d\eta+B\min\{1,\sqrt{B/\eta}/n\}$ |
+| Uniform iterate independent of the run | $T^{-1}\sum_{t=1}^T G_t$ | $d\eta+1/n$ |
 
-The second row averages the squared gradient norms along the trajectory. Evaluating the gradient at the arithmetic mean of the iterates is a different problem. At $\eta=T^{-2/3}$ the worst final value has constant order while the worst time average decays as $T^{-1/3}$. For each pair $(T,\eta)$ a single one-dimensional loss gives both lower bounds. The theorem makes no claim of optimal dimension dependence or persistent failure on one fixed loss.
+A single loss for each parameter choice gives both lower bounds. In fixed dimension, at $\eta=T^{-2/3}$ the terminal value can stay bounded away from zero while the average decays as $T^{-1/3}$. Section 8.2 gives the two separate suprema when the gap bound is any $\Delta\ge0$. None of these statements evaluates the gradient at the arithmetic mean of the iterates.
 
-Sections 2 and 3 compare times two steps apart using relative entropy. Sections 4 and 5 construct the loss and control the probability of reaching and staying in the steeper region. Section 6 explains how a logarithmic delay in the mean passage time changes the placement of that region. Section 7 gives three finite examples.
+Sections 2 and 3 compare times two steps apart and bound the entropy of the reversed steps. Sections 4 and 5 time a one-dimensional descent. Section 6 uses two coordinate blocks to show why the logarithm is necessary. Section 7 computes the critical passage delay. Section 8 studies predictable step sizes. Section 9 contains three finite examples.
 
-## Reproduce the arithmetic checks
+For nonnegative scalar steps chosen before the fresh noise, let the total step size be in $[n-w,n]$ and the sum of squared steps be at most $Q$ almost surely, with $1\le n\le\sqrt T$, $0\le w\le n$ and $n^2/T\le Q\le1$. Zero steps are allowed. Theorem 5 gives the optimal worst-case terminal order $1/(1+w+\sqrt{nQ})$ in fixed dimension. It also gives a sufficient range for matching bounds with universal constants in growing dimension.
 
-Run from the directory containing `verify.py` with Python 3.8 or newer. The script uses the standard library, takes no input, and runs offline without sampling.
+## Reproduction
+
+From the directory containing these files, run Python 3.8 or later with assertions enabled. The checks use only the standard library, exact rational arithmetic and outward-rounded intervals. They require no network access or random samples.
 
 ```sh
 python3 -I -B verify.py
 ```
 
-A successful run exits with status 0 and ends with `PASS: all finite checks for noisy SignSGD`. Keep assertions enabled.
+The script exits with status zero and prints `PASS: all finite checks for noisy SignSGD` on success.
 
-| Checks | Scope |
+| Calculation | Scope |
 | --- | --- |
-| `constant_checks` and `flat_examples` | Rational inequalities in the proof and four constant-slope cases, including $T=1$ and both step-size endpoints. |
-| `check_edges` | The two-step comparison on a planar Huber loss at $T=12$. The 4,056 ordered pairs include 780 with zero forward mass. Two test functions exercise the variance identity. The directed entropy sum is enclosed to width below $2^{-70}$. |
-| `passage_check` | First-hit moments from 1,024 exact survival probabilities and a geometric tail bound, compared with (8). Treating each crossing as a homogeneous walk fails this test. |
-| `check_embedding` | The first-coordinate law of a three-dimensional example agrees exactly with its one-dimensional counterpart at each of 12 steps. |
-| `placements` | Six choices of $(T,\eta)$ spanning both sides of the transition, including two critical cases. The script checks (11)–(16) and (19) at the ramp end and midpoint. |
-| `timing_control` | At $T=2^{1536}$, evaluates analytical bounds on the variance and the probability of reaching a mistimed plateau. It uses the inequalities directly. |
-| `terminal_dp` | The three examples at $T=4096$ in Section 7, with total lost probability below $2^{-40}$ in each run. |
+| `check_edges` | Both conditional variance identities, both orientations including reverse-only edges, all suffixes of a planar example and the entropy expansion. |
+| `tilted_path_check` | The entropy balance for a walk conditioned on an endpoint event, checked by enumerating six-step sign paths. |
+| `passage_check`, `check_embedding` | One-dimensional first-hit moments with a geometric tail bound and exact agreement of first-coordinate marginals in a three-dimensional example. |
+| `constant_checks`, `flat_examples`, `placements`, `timing_control` | Scalar inequalities, both slope regimes, rounded placements, integral estimates and an analytic example of mistiming. |
+| `block_check` | Sufficient timing and area inequalities in the two regimes of the coupled block. No high-dimensional paths are simulated. |
+| `schedule_check` | Travel-time inequalities, comparison paths and projected noise variance on an eight-step adaptive walk, and the two placement regimes at unit gap. |
+| `terminal_dp` | The three rows of the numerical table at $T=4096$, including the final observation in the average. |
 
-The calculations use exact integers and fractions or outward-rounded intervals. For the six placements, the program visits every ramp cell. On the plateau it computes a prefix, then bounds the remaining moments between their homogeneous limits and the last upper bounds by monotonicity of (8). Fields ending in `_ppm` use units of $10^{-6}$, and `ratio_centi` uses units of $10^{-2}$. The proof establishes the all-horizon claims and asymptotic limits.
+The table calculation rounds masses down in multiples of $2^{-112}$ and charges the missing mass at the maximum squared slope. Output fields ending in `_ppm` use units of $10^{-6}$ and `ratio_centi` uses units of $10^{-2}$. These finite calculations illustrate the proofs. The all-parameter inequalities and asymptotics do not depend on the checks.
 
-## Check the files and build the paper
+## File integrity and typesetting
 
-The manifest covers all six other files, including `.zenodo.json`. To verify the distributed bytes on macOS, run
+The manifest covers the six other files, including the deposit metadata. Check it before rebuilding. On systems with GNU coreutils, `sha256sum -c SHA256SUMS.txt` is equivalent to the first command below.
 
 ```sh
 shasum -a 256 -c SHA256SUMS.txt
-```
-
-On systems with GNU coreutils, use `sha256sum -c SHA256SUMS.txt`. To rebuild in a separate directory, use a TeX Live installation with pdfLaTeX, Latin Modern, the AMS packages, geometry, booktabs, microtype, TikZ and hyperref.
-
-```sh
 mkdir -p build
-pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build main.tex
-pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build main.tex
-pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build main.tex
+tectonic --outdir build main.tex
 ```
 
-The bibliography and diagram are embedded in the source. The rebuilt paper is `build/main.pdf`. PDF metadata and TeX distributions can affect the file hash.
+The figure and bibliography are included in the source. Tectonic needs its usual TeX bundle on first use. A locally generated PDF may differ in metadata.

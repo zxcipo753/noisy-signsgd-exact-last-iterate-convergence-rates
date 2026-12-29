@@ -61,26 +61,36 @@
 \maketitle
 
 \begin{abstract}
-We determine how much stationarity is lost by returning the last iterate of
-SignSGD instead of a uniformly sampled iterate. The noise added before taking
-signs is independent and uniform on $[-1,1]$ in each coordinate. For smooth
-losses with bounded gradient and initial gap, in fixed dimension and with
-a constant step $T^{-1}\le\eta\le T^{-1/2}$, the worst expected squared
-gradient at time $T$ has order $\min\{1,(T\eta^{3/2})^{-1}\}$. Its time
-average has order $(T\eta)^{-1}$. At $\eta=T^{-2/3}$ the average therefore
-decays as $T^{-1/3}$ while the terminal value can stay bounded away from
-zero. A two-step entropy estimate gives the terminal upper bound. A single
-one-dimensional loss for each horizon and step attains both lower bounds
-by controlling when the walk enters a region of larger gradient.
+For noisy SignSGD the worst value of $\E\norm{\nabla f(X_T)}_2^2$ has order
+\[
+ d\eta+B\min\{1,\sqrt B/(T\eta^{3/2})\},
+ \qquad B=1+d\eta\log(1+T\eta).
+\]
+The corresponding average over steps $1$ through $T$ has order
+$d\eta+1/(T\eta)$. The constants are universal over all dimensions and
+constant steps $1/T\le\eta\le1/\sqrt T$. We assume a Euclidean
+$1$-Lipschitz gradient, partial derivatives bounded by $1/2$, initial
+gap at most one and independent uniform perturbations on $[-1,1]^d$
+before taking signs. At $\eta=T^{-2/3}$ in fixed dimension, a loss
+chosen for each horizon keeps the terminal expectation bounded away
+from zero while the average decays as $T^{-1/3}$. A comparison of two times
+bounds the terminal loss drop by the entropy of reversed steps.
+In high dimension a loss starting at its minimum can accumulate enough
+value under the noise to make the logarithm necessary.
+For predictable nonnegative steps with sum in $[n-w,n]$ and sum
+of squares at most one, the minimax terminal order in fixed dimension
+is $1/(\sqrt n+w)$ for $1\le n\le\sqrt T$ and $0\le w\le n$.
 \end{abstract}
 
 \section{Two ways to return an iterate}\label{sec:problem}
 
-For a run of $T$ steps, how much does it matter whether one returns $X_T$
-or chooses uniformly from $X_1,\ldots,X_T$? A descent estimate controls
-the total expected squared gradient along the run. It leaves open how much
-of that total can occur near a prescribed time. We answer this question for
-a sign update whose conditional mean is exactly a gradient step.
+A descent estimate pays for the gradients seen during optimization.
+It says little about how much of that cost can fall on the last few
+steps. For a sign update with exactly the mean of a gradient step, we
+determine the cost of specifying the output time in advance. Even on
+the line, a shallow descent can put the iterate on a much steeper
+slope just as the run ends. In many dimensions the noise can also
+raise the loss before that descent begins.
 
 For $d\ge1$, let $\F_d$ consist of the $C^1$ functions $f\colon\R^d\to\R$
 such that, for all $x,y\in\R^d$,
@@ -103,232 +113,426 @@ For $U$ uniform on $\{1,\ldots,T\}$ and independent of the run, $\Gbar_T(f)$
 equals $\E\norm{\nabla f(X_U)}_2^2$. The gradient at the mean of the iterates
 is a different quantity.
 
+One step uses one perturbed gradient vector. Section~\ref{sec:steps} also considers
+steps chosen from the past. We write $\lesssim$ and $\asymp$ for inequalities
+and two-sided bounds up to positive universal factors.
+
 \begin{theorem}\label{thm:main}
-For every integer $d\ge1$, integer $T\ge1$ and $T^{-1}\le\eta\le T^{-1/2}$,
-put $M=\min\{1,(T\eta^{3/2})^{-1}\}$. Then
+Let $d,T\ge1$ be integers and $T^{-1}\le\eta\le T^{-1/2}$. Write
+\[
+ n=T\eta,\qquad \ell=\log(1+n),\qquad B=1+d\eta\ell,
+ \qquad M=\min\{1,(n\sqrt\eta)^{-1}\}.
+\]
+Uniformly in these parameters,
 \begin{equation}\label{eq:rates}
 \begin{aligned}
- 2^{-17}M &\le \sup_{f\in\F_d}G_T(f)
-             \le 17\cdot 2^d d^{3/2} M,\\
- \frac{1}{32T\eta}&\le \sup_{f\in\F_d}\Gbar_T(f)
-             \le \frac{1+d}{T\eta}.
+ \sup_{f\in\F_d}G_T(f)&\asymp d\eta+B\min\{1,\sqrt{B/\eta}/n\},\\
+ \sup_{f\in\F_d}\Gbar_T(f)&\asymp d\eta+1/n .
 \end{aligned}
 \end{equation}
-For each pair $(T,\eta)$ one loss depending only on the first coordinate
-satisfies both lower bounds simultaneously.
+One loss attains both orders from below. A loss depending only on the first coordinate already gives
+$G_T\ge 2^{-17}M$ and $\Gbar_T\ge1/(32n)$ simultaneously.
 \end{theorem}
 
-The orders in $T$ and $\eta$ are sharp for fixed $d$. The optimal
-dimension dependence remains open. Because the loss may vary with $T$,
-a constant lower bound need not imply persistent failure on one fixed loss.
-For $\eta=T^{-s}$ the orders are as follows.
+The loss in the lower bound can depend on $d,T,\eta$. A lower bound along a sequence of
+horizons need not hold on a single fixed loss. For fixed $d$ the
+orders are $M$ and $1/n$, respectively. For $\eta=T^{-s}$ these become
 \begin{center}
 \begin{tabular}{@{}lcc@{}}
 \toprule
 Step exponent & Last iterate & Uniformly sampled iterate\\
 \midrule
-$s=1/2$       & $T^{-1/4}$ & $T^{-1/2}$\\
-$1/2<s<2/3$   & $T^{3s/2-1}$ & $T^{s-1}$\\
-$s=2/3$       & $1$ & $T^{-1/3}$\\
-$2/3<s<1$     & $1$ & $T^{s-1}$\\
-$s=1$         & $1$ & $1$\\
+$1/2\le s<2/3$ & $T^{3s/2-1}$ & $T^{s-1}$\\
+$2/3\le s\le1$ & $1$ & $T^{s-1}$\\
 \bottomrule
 \end{tabular}
 \end{center}
+A useful equivalent form of the terminal order is
+\begin{equation}\label{eq:split}
+ M+d\eta+d\eta\ell\min\{1,\sqrt{d\ell}/n\}.
+\end{equation}
+Indeed, the larger of $1$ and $d\eta\ell$ is within a factor two of
+$B$. To see both regimes of the last term, take $\eta=T^{-1/2}$.
+For $d\asymp T/\ell^2$ the terminal order exceeds the average by a
+factor of order $\sqrt\ell$. At $d=T$ the average has order $\sqrt T$
+and the terminal value has order $\sqrt T\log(1+T)$.
+Over the whole window the smallest dimension multiplier of $M$ has
+order $d$. The upper bound follows from $\eta\ell\lesssim\sqrt\eta\le M$,
+and $T=\eta=1$ already gives $d/4$ for the sum of one-dimensional
+losses with derivative $x\mapsto\max(-1/2,\min(x,1/2))$.
 
 \paragraph{Relation to previous results.}
-Ghadimi and Lan \cite[Theorem~2.1]{GL} analyze a randomized output for
-nonconvex stochastic gradient descent. Their sampling rule is uniform for
-constant steps. For SignSGD, Bernstein et al.\ \cite[Theorem~1]{BWAA}
-bound a time average of gradient $\ell_1$ norms using a mini-batch size
-equal to the number of steps. Safaryan and Richt\'arik
-\cite[Theorem~1, Eq.~(10)]{SR} give a constant-step bound in terms of
-coordinatewise sign success probabilities. At a nonzero gradient component
-$u_i$ our success probability is $\rho_i=(1+\abs{u_i})/2$, so their
-quantity $\sum_i(2\rho_i-1)\abs{u_i}$ is exactly $\norm{u}_2^2$, with zero
-components contributing zero. This yields the same upper rate for the
-time average, up to the choice of endpoints.
+The averaged upper bound is known. In the constant-step estimate of
+Safaryan and Richt\'arik \cite[Theorem~1, Eq.~(10)]{SR}, the probability
+of a correct sign at a nonzero component $u_i$ here is
+$\rho_i=(1+|u_i|)/2$. Thus $\sum_i(2\rho_i-1)|u_i|=\norm u_2^2$.
+Apply that estimate for $T+1$ steps with all coordinate smoothness
+constants equal to one and drop time zero. The randomized output of
+Ghadimi and Lan \cite[Theorem~2.1]{GL} is also uniform for a constant
+step. Bernstein et al.\ \cite[Theorem~1]{BWAA} bound a time average of
+$\ell_1$ gradient norms with a batch as large as the iteration count.
 
-Our sign has the law of the operator in Yu et al.\
-\cite[Definition~1]{Yu} at unit scales. The same update arises in the
-second variant of Algorithm~2 of Jiang et al.\ \cite{Jiang} with one
-worker, exact gradients, $\beta=1$ and unit scale. Their Theorem~4.4
-bounds the expected gradient norm at a uniformly sampled time.
-Tao, Yu and Zhang
-\cite[Theorems~1--2]{TYZ} study mini-batch SignSGD under separable noise
-and $\ell_\infty$ smoothness. Their upper estimate concerns a time average
-of $\ell_1$ norms and their lower estimate concerns the expected minimum
-of these norms along a path. Here the noise law is fixed, and the central
-question is the worst squared Euclidean gradient at a deterministic time.
+The stochastic compressor of Jin et al.\ \cite[Definition~1]{Jin}
+has the same coordinate probabilities at unit scales. Tang, Wang and
+Chang \cite[Remark~1]{TWC} point out the equivalence with uniform
+perturbations. Their Theorem~2 treats an average in federated learning.
+Our distribution is exactly that of Yu et al.\ \cite[Definition~1]{Yu}
+at unit scales. It also arises in Jiang et al.\ \cite[Algorithm~2]{Jiang}
+with one worker, exact gradients, $\beta=1$, unit scale and independent
+coordinate draws. In their second variant the server sign at either
+endpoint is deterministic. Their Theorem~4.4 bounds the expected
+Euclidean norm at a uniform time. Tao, Yu and Zhang
+\cite[Theorems~1--2]{TYZ} use separable noise and $\ell_\infty$ smoothness.
+They bound an average of $\ell_1$ norms from above and an expected path
+minimum from below, choosing an admissible oracle for the lower bound.
+We keep the noise law fixed on both sides of \eqref{eq:rates} and study
+the squared Euclidean norm at a prescribed time.
 
-\paragraph{Where the extra factor comes from.}
-In one dimension suppose the loss initially has negative slope of magnitude
-$a\asymp(T\eta)^{-1/2}$. Over $T$ steps the mean displacement is
-$T\eta a$, costing order one in loss. The fluctuations in travel time are
-of order $W=\sqrt T/a\asymp T\sqrt\eta$. To keep arrivals spread over
-this window in a steeper region of slope magnitude $b$, one needs width
-of order $b\eta W$. The loss spent there is of order $b^2\eta W$, so
-$b^2$ can reach order $(T\eta^{3/2})^{-1}$ until the gradient bound
-intervenes. Section~\ref{sec:lower} makes this calculation precise.
-We begin with the converse estimate, which needs no one-dimensional
-structure.
+Drori and Shamir \cite[Theorem~1]{DS} show why prescribing a single
+output can be difficult for general stochastic gradients. Their
+construction can choose the dimension, and the update and output
+maps must be continuous in the oracle replies. Our sign map is
+discontinuous in the perturbed gradient. If one takes the sign itself
+as the unbiased oracle reply, its law is constrained by the gradient
+and has variance of order $d$. The general lower bound does not give
+a rate for this kernel at a specified dimension.
+
+\paragraph{Why the noise law matters.}
+Independent noises with the same distribution function as uniform
+noise on the gradient range and no ties give the same walk. Symmetry
+and boundedness alone do not suffice. With independent fair signs
+as noise, every update is a fair sign regardless of the gradient.
+On the line use $f'(x)=\max(-1/2,\min(x,1/2))$. At $\eta=T^{-1/2}$
+we have $\E X_T^2=1$ and $\E X_T^4=3-2/T$. Cauchy--Schwarz gives
+$\Pr(X_T^2\ge1/4)\ge3/16$, so $G_T\ge3/64$ even from a minimum.
+
+\paragraph{How the two scales arise.}
+Suppose a walk can spend loss $B$ on a descent lasting $T$ steps.
+A slope $a$ with $a^2\asymp B/n$ then suffices. Fluctuations of order
+$\eta\sqrt T$ in position translate into about $\sqrt T/a$ steps of
+uncertainty in arrival time. A final slope $b$ must last over this
+window, costing order $b^2\eta\sqrt T/a$. This gives the second term
+of the terminal bound, capped at order $B$ by smoothness. On the line
+we can spend a constant from the initial gap. In higher dimensions
+we exhibit a way to obtain $d\eta\ell$ more, even from zero gap.
+
+The upper bound has two corresponding ingredients. Section~\ref{sec:comparison}
+compares the laws two steps apart. A second variance identity lets us
+use both orientations of an edge without dividing by a minimum
+transition probability. Section~\ref{sec:upper} bounds the entropy cost
+of reversing the walk. The key cancellation is between the two
+one-sided Taylor errors on an edge. Sections~\ref{sec:passage}
+and~\ref{sec:lower} give the scalar construction. Section~\ref{sec:high}
+gives the dimension-dependent lower bound. We then compute the timing
+correction at the critical step. Section~\ref{sec:steps} determines
+how much a choice of step sizes can help in fixed dimension and
+separates the effects of the initial gap and the noise.
 
 \section{Comparing two times by relative entropy}\label{sec:comparison}
 
-Each coordinate of $X_t/\eta$ has the parity of $t$. Thus consecutive
-laws have disjoint support, even for a constant loss. Comparing times
-$T$ and $T+2$ avoids this obstruction. To do so, we compare a step into
-a state $y$ with a fresh step out of $y$ and sum over all possible times
-at which to make this comparison.
-
-Let $P$ be a time-homogeneous Markov kernel on a countable space, with
-a point start and finitely many possible moves from each state. Write
-$\mu_j$ for the law at time $j$ and $\mu h$ for integration. For
-$0\le j\le T$ define laws on ordered pairs by
+Every coordinate of $X_t/\eta$ has the parity of $t$. Consecutive laws
+have disjoint supports even for a constant loss. Consider more generally
+a time-homogeneous kernel $P$ on a countable space with finitely supported rows
+and a point start. Let $\mu_j$ be the law at time $j$, and write $\mu h$
+for integration. Compare the following two laws on ordered pairs,
 \[
- A_j(x,y)=\mu_j(x)P(x,y),\qquad
- B_j(x,y)=\mu_{j+1}(y)P(y,x).
+ A_j(x,y)=\mu_j(x)P(x,y),\qquad B_j(x,y)=\mu_{j+1}(y)P(y,x).
 \]
-Under $B_j$ the second coordinate is sampled first. The kernel used
-afterwards is $P$ itself. Write $\KL(A\Vert B)=\sum_{A>0}A\log(A/B)$,
-using natural logarithms.
+The second law takes a fresh step from $y$. The divergence $D(A_j\Vert B_j)$ is the time-backward
+entropy production of Lee, Lee and Park \cite{Speed}. Write $D(A\Vert B)=\sum_{A>0}A\log(A/B)$, with natural
+logarithms.
 
 \begin{lemma}\label{lem:two}
-Suppose $P(x,y)>0$ implies $P(y,x)\ge\alpha>0$. For every real function
-$h$ on the state space,
+Assume $P(x,y)>0$ implies $P(y,x)>0$. Let $0\le s\le T$ be integers,
+$N=T-s+1$ and $S=\sum_{j=s}^T D(A_j\Vert B_j)$. For any real $h$,
 \begin{equation}\label{eq:two}
- \abs{(\mu_T-\mu_{T+2})h}^2
- \le \frac{2}{\alpha(T+1)^2}
-      \Biggl(\sum_{j=0}^T\KL(A_j\Vert B_j)\Biggr)\mu_{T+2}(h^2).
+ N^2\abs{(\mu_T-\mu_{T+2})h}^2
+ \le 2S\left[2\mu_{T+2}(h^2)+N\mu_T\big((h-P^2h)^2\big)\right].
 \end{equation}
+If every positive reverse probability is at least $\alpha>0$, one
+also has $N^2\abs{(\mu_T-\mu_{T+2})h}^2\le (2S/\alpha)\mu_{T+2}(h^2)$.
 \end{lemma}
 
 \begin{proof}
-Since $A_j(x,y)\le\mu_{j+1}(y)$, we have $A_j\ll B_j$ and
-$r_j=A_j/B_j\le1/\alpha$ on the support of $B_j$. Keep all pairs with
-$A_j=0<B_j$, setting $r_j=0$ there. For $0\le r\le1/\alpha$,
-\[
- (r-1)^2\le(2/\alpha)(r\log r-r+1).
-\]
-Indeed the function in parentheses vanishes with its derivative at one,
-has second derivative $1/r\ge\alpha$ for $r>0$, and extends continuously
-to zero. Integration gives $B_j[(r_j-1)^2]\le(2/\alpha)\KL(A_j\Vert B_j)$.
-
-Put $g_j=P^{T-j}h$ for $-1\le j\le T$ and
-$z_j(x,y)=g_j(x)-g_{j-1}(y)$. Under $B_j$, $z_j$ has conditional mean
-zero given $y$, since $Pg_j=g_{j-1}$. Under $A_j$ the expectations of
-its two terms are $\mu_jg_j=\mu_T h$ and
-$\mu_{j+1}g_{j-1}=\mu_{T+2}h$. Thus every $j$ gives the same difference
-\[
- B_j[(r_j-1)z_j]=(\mu_T-\mu_{T+2})h.
-\]
-Computing the conditional variance under $B_j$ gives the telescope
+Set $g_j=P^{T-j}h$ for $-2\le j\le T$ and
+$z_j(x,y)=g_j(x)-g_{j-1}(y)$. The conditional mean of $z_j$ under $B_j$ given
+$y$ vanishes, whereas $A_jz_j=(\mu_T-\mu_{T+2})h$ for every $j$.
+Conditioning on the starting point in each orientation gives
 \begin{equation}\label{eq:tel}
 \begin{aligned}
- B_j[z_j^2]&=\mu_{j+2}(g_j^2)-\mu_{j+1}(g_{j-1}^2),\\
- \sum_{j=0}^T B_j[z_j^2]&=\mu_{T+2}(h^2)-\mu_1(g_{-1}^2)
-                       \le\mu_{T+2}(h^2).
+ B_j z_j^2 &= \mu_{j+2}(g_j^2)-\mu_{j+1}(g_{j-1}^2),\\
+ A_j z_j^2 &= \mu_{j+1}(g_{j-1}^2)-\mu_j(g_{j-2}^2)
+                 +\mu_j\big((g_j-g_{j-2})^2\big).
 \end{aligned}
 \end{equation}
-Summing the mean identity over $j$ and applying Cauchy--Schwarz
-jointly over times and pairs gives
-\[
- (T+1)^2\abs{(\mu_T-\mu_{T+2})h}^2
- \le\Biggl(\sum_{j=0}^T B_j[(r_j-1)^2]\Biggr)
-    \Biggl(\sum_{j=0}^T B_j[z_j^2]\Biggr).
-\]
-The entropy bound and \eqref{eq:tel} give \eqref{eq:two}.
+For the second line, condition on $x$. The mean of $g_{j-1}(y)$ is
+$g_{j-2}(x)$. The last term is at most $\mu_T((h-P^2h)^2)$ by Jensen.
+Both differences telescope. The positive endpoint of the second
+telescope is $\mu_{T+1}((Ph)^2)\le\mu_{T+2}(h^2)$.
+
+For the joint sum of $(A_j-B_j)z_j$, factor the difference of the
+masses as a difference of squares and apply Cauchy--Schwarz. Use
+$\sum(\sqrt A-\sqrt B)^2\le D(A\Vert B)$, which follows from
+$-\log u\ge1-u$ at $u=\sqrt{B/A}$ on $A>0$, and
+$(\sqrt A+\sqrt B)^2\le2(A+B)$. This proves \eqref{eq:two}, including
+pairs with $A_j=0<B_j$.
+
+For the alternative bound $r=A_j/B_j\le1/\alpha$ on $B_j>0$.
+The second derivative $1/r$ of $\phi(r)=r\log r-r+1$ gives
+$(r-1)^2\le(2/\alpha)\phi(r)$, also at zero. Apply Cauchy--Schwarz
+under $B_j$ alone and sum the first line of \eqref{eq:tel}.
 \end{proof}
 
-No invariant law or reversibility is needed. In particular, replacing
-$P(y,x)$ by a conditional law of the previous state would change the
-conditional mean used in \eqref{eq:tel}.
+\section{What it costs to reverse the signed walk}\label{sec:upper}
 
-\section{Upper bounds for the signed walk}\label{sec:upper}
-
-Shift $f$ by its infimum, so $f\ge0$ and $f(0)\le1$. This preserves the
-walk. Continue it for two extra steps with the same $\eta$. We abbreviate
-$G_t(f)$ to $G_t$, and set $u(x)=\nabla f(x)$. For $y=x+\eta e$ with
-$e\in\{-1,1\}^d$, uniform noise gives the transition probability
+Shift $f$ by its infimum, so $f\ge0$ and $f(0)\le1$. Write $u=\nabla f$.
+For $y=x+\eta e$ with $e\in\{-1,1\}^d$, the kernel is
 \begin{equation}\label{eq:kernel}
- P(x,y)=\prod_{i=1}^d\frac{1-e_i u_i(x)}{2}.
+ P(x,y)=p_x(e)=2^{-d}\prod_i(1-e_i u_i(x)) .
 \end{equation}
-Indeed $e_i=1$ precisely when $\xi_{t,i}<-u_i(x)$, up to a null event.
-Thus $\E[e\given x]=-u(x)$, $\norm e_2^2=d$, and every reverse step
-has probability at least $4^{-d}$.
-
-\paragraph{Descent.}
-Integrating the gradient along the step gives
-$f(y)\le f(x)+\eta u(x)\cdot e+d\eta^2/2$. Taking expectations and
-summing yields
+Indeed $e_i=1$ when $\xi_{t,i}<-u_i(x)$, up to a null event.
+Thus $\E[e\given x]=-u(x)$. Smoothness gives
 \begin{equation}\label{eq:descent}
+ |f(y)-f(x)-\eta e\cdot u(x)|\le d\eta^2/2,\qquad
+ Pf\le f-\eta\norm u_2^2+d\eta^2/2 .
+\end{equation}
+Continuing the run past $T$ and summing through the step from $T$ to
+$T+1$ gives $\Gbar_T\le 1/n+(T+1)d\eta/(2T)$. We also have
+$\norm{u(x)}_2^2\le 2f(x)$ by taking a full gradient step in the
+smoothness inequality.
+
+\subsection{A bound for the loss and the reversed steps}
+
+Put $s=\floor{1/\eta}$. We will prove, for $s\le t\le T+2$,
+\begin{equation}\label{eq:budget}
+ \sum_{j=s}^{t-1}D(A_j\Vert B_j)\lesssim B/\eta,
+ \qquad \mu_t(f^2)\lesssim B^2 .
+\end{equation}
+Using the descent bound alone would allow $f$ to grow by order $dn\eta$.
+The logarithm in $B$ comes from the growth of the spatial entropy
+after time $s$.
+
+We prove both estimates by allowing a change of path law. Let $Q$ be
+any probability law on the possible paths through $t$, let $I$ be its relative
+entropy with respect to the original path law, and let $H_j$ denote
+the entropy of $X_j$ under $Q$. Write $e_j=(X_{j+1}-X_j)/\eta$ and set
+\[
+ K_j=\E_Q D(Q(e_j\mid X_j)\Vert p_{X_j}),\qquad
+ L_j=\E_Q D(Q(-e_j\mid X_{j+1})\Vert p_{X_{j+1}}).
+\]
+Here conditional distributions are evaluated at the conditioning
+state. Put $K=\sum_{j=s}^{t-1}K_j$ and $L=\sum_{j=s}^{t-1}L_j$.
+The chain rule and convexity give $\sum_{j=0}^{t-1}K_j\le I$, since
+conditioning on the full past can only increase the expected divergence.
+Expanding the two conditional entropies of each edge gives
+\begin{equation}\label{eq:balance}
+ L=K+H_t-H_s+\E_Q\sum_{j=s}^{t-1}
+             \log\frac{p_{X_j}(e_j)}{p_{X_{j+1}}(-e_j)} .
+\end{equation}
+
+\paragraph{Fluctuations on the sign cube.}
+For a product law $p$ on signs and any law $q$ on its support,
+\begin{equation}\label{eq:linear}
+ |(q-p)(e\cdot v)|\le \sqrt{2D(q\Vert p)}\,\norm v_2 .
+\end{equation}
+Indeed the second derivative of the log moment generating function
+of a sign is a variance at most one. Multiply the resulting bounds
+on centered exponential moments and optimize
+$\lambda qh\le D(q\Vert p)+\log(p\exp(\lambda h))$, an immediate
+consequence of Jensen's inequality. Here $qh$ denotes expectation.
+
+We also use $|(q-p)h|\le 2\sqrt{V D(q\Vert p)}$ if
+$\sum_i(h(e)-h(e^{(i)}))^2\le V$ everywhere, where $e^{(i)}$ flips bit $i$.
+For completeness, write $\operatorname{Ent}_p Z=p(Z\log Z)-pZ\log(pZ)$.
+For positive $Z$, this entropy is at most the sum of the expected
+one-coordinate entropies. Indeed, divide by $pZ$ and apply the chain
+rule to the law of density $Z/pZ$ against $p$, replacing each past
+by all the other coordinates using convexity. On one coordinate,
+with an independent copy $Z'$, Jensen gives
+\[
+ \operatorname{Ent}Z\le\tfrac12\E[(Z-Z')(\log Z-\log Z')].
+\]
+For $Z=\exp(\lambda h)$, bound $|Z-Z'|$ by
+$|\lambda|\max(Z,Z')|h-h'|$ and use symmetry. Summing gives
+$\operatorname{Ent}_p Z\le\lambda^2 V pZ$. Integrating the derivative
+of $\lambda^{-1}\log(p\exp(\lambda h))$ from zero and using the same
+variational inequality for both signs of $h$ proves the claim.
+
+\paragraph{Canceling the Taylor errors.}
+Define
+\[
+ R_x(e)=\frac{f(x+\eta e)-f(x)}{\eta}-e\cdot u(x),
+ \quad r(v)=\operatorname{arctanh}v-v,\quad
+ b(u)=\tfrac12\sum_i\log(1-u_i^2).
+\]
+Apply $r$ coordinatewise. For an edge $x\to y$ abbreviate $u=u(x)$,
+$v=u(y)$ within the following computations. The exact log ratio is
+\begin{equation}\label{eq:flux}
 \begin{aligned}
- \mu_{t+1}f&\le\mu_t f-\eta G_t+d\eta^2/2,\\
- \sum_{j=0}^T G_j&\le \eta^{-1}+(T+1)d\eta/2\le (1+d)/\eta .
+ \log\frac{p_x(e)}{p_y(-e)}
+ &= b(u)-b(v)-2(f(y)-f(x))/\eta\\
+ &\quad+R_x(e)-R_y(-e)-e\cdot(r(u)+r(v)).
 \end{aligned}
 \end{equation}
-Here $T\eta^2\le1$. Dropping $G_0$ proves the claimed upper bound for
-$\Gbar_T$, including the last time in the sum.
+The contribution from $b$ telescopes to $O(d)$. So do the row means
+$p_x R_x-p_y R_y$, since $|R_x|\le d\eta/2$. To control the rest, expand
+at $y$ after flipping sign $i$. This gives
+\[
+ |R_x(e)-R_x(e^{(i)})|\le2|v_i-u_i|+2\eta,
+ \qquad \sum_i|R_x(e)-R_x(e^{(i)})|^2\le16d\eta^2.
+\]
+Apply the cube bound in each orientation, using $K_j$ at the start
+and $L_j$ at the end. Cauchy--Schwarz over both orientations and all
+steps bounds the absolute expected sum of the centered errors by
+\[
+ 8\sqrt{2(t-s)d\eta^2(K+L)}
+ \le (K+L)/6+C d(t-s)\eta^2 .
+\]
+Throughout, $C$ denotes a universal constant that may change between lines.
 
-\paragraph{Entropy of the ordered pairs.}
-Write $H(\mu)=-\sum_x\mu(x)\log\mu(x)$ with $0\log0=0$. Expanding the
-relative entropy gives
+\paragraph{The nonlinear part of the log odds.}
+Put $w(u)=u\cdot r(u)$ and $W=\E_Q\sum_{j=s}^{t-1}(w(u)+w(v))$,
+with $u,v$ taken on edge $j$. For $|z|\le1/2$,
 \[
- \KL(A_j\Vert B_j)=H(\mu_{j+1})-H(\mu_j)
-          +\E_{A_j}\log\frac{P(x,y)}{P(y,x)}.
+ |z|^3/3\le |r(z)|\le 4|z|^3/9,\qquad
+ \norm{r(u)}_2^2\le w(u)/9 .
 \]
-Replacing $u(y)$ by $u(x)$ in the reverse product changes the logarithm
-by at most $2\norm{u(y)-u(x)}_1\le2d\eta$, since $1+e_i u_i\ge1/2$.
-After this replacement the conditional expected log ratio given $x$ is
+These follow by integrating $r'(z)=z^2/(1-z^2)$. By \eqref{eq:linear}
+the total error on replacing $-e\cdot r(u)$ and $e\cdot r(v)$ by their
+respective row means $w(u),w(v)$, with either choice of signs in the
+sum, is at most
 \[
- \sum_{i=1}^d u_i(x)\log\frac{1+u_i(x)}{1-u_i(x)}
- \le \tfrac83\norm{u(x)}_2^2 .
+ J=\sqrt{2(K+L)W/9}\le W/4+2(K+L)/9.
 \]
-The derivative of $\log((1+v)/(1-v))$ is at most $8/3$ for $\abs v\le1/2$.
-Each coordinate has at most $T+2$ possible values at time $T+1$, so
-$H(\mu_{T+1})\le d\log(T+2)$. Telescoping from $H(\mu_0)=0$ and using
-\eqref{eq:descent}, we obtain
-\begin{equation}\label{eq:entropy}
- \sum_{j=0}^T\KL(A_j\Vert B_j)
- \le d\log(T+2)+\frac{8(1+d)}{3\eta}+2d(T+1)\eta
- \le \frac{12d}{\eta}.
-\end{equation}
-The last bound uses $\log(T+2)\le2\sqrt T\le2/\eta$ and
-$(T+1)\eta^2\le2$.
+In \eqref{eq:flux} the means enter as $w(u)-w(v)$ and telescope.
+To bound the error $J$, add the two random variables instead. Their
+sum $e\cdot(r(v)-r(u))$ is small whenever the gradients are close.
+Pointwise,
+\[
+ |e\cdot(r(v)-r(u))|
+ \le \tfrac43\sum_i (u_i^2+v_i^2)|v_i-u_i|
+ \le \tfrac14(w(u)+w(v))+C d\eta^2.
+\]
+Indeed $\sum_i(u_i^2+v_i^2)^2\le6(w(u)+w(v))$.
+Thus $W\le W/4+C d(t-s)\eta^2+J$, giving
+$W\le4(K+L)/9+C d(t-s)\eta^2$ and then
+$J\le(K+L)/3+C d(t-s)\eta^2$. The last term in
+\eqref{eq:flux} now costs at most this much plus the $O(d)$ boundary
+term from $w(u)-w(v)$.
 
-\paragraph{The loss as a test function.}
-A bounded gradient allows the loss itself to be unbounded. To use
-Lemma~\ref{lem:two} with $h=f$, observe that $\abs{f(y)-f(x)}\le d\eta/2$.
-Expanding $f(y)^2$ around $f(x)$, using $f(x)\ge0$ and conditional
-descent for the linear term, gives
-\[
- \mu_{t+1}(f^2)\le \mu_t(f^2)+d\eta^2\mu_t f+d^2\eta^2/4.
-\]
-For $t\le T+2$, \eqref{eq:descent} gives $\mu_t f\le1+3d/2$, since
-$(T+2)\eta^2\le3$. Consequently
-\begin{equation}\label{eq:second}
- \mu_{T+2}(f^2)\le1+3d(1+3d/2+d/4)\le10d^2 .
+Combining these calculations in \eqref{eq:balance}, using
+$(T+2)\eta^2\le3$, yields
+\begin{equation}\label{eq:absorb}
+ L/2+2\E_Q f(X_t)/\eta
+ \le 3K/2+H_t-H_s+2\E_Q f(X_s)/\eta+C d .
 \end{equation}
-Insert \eqref{eq:entropy} and \eqref{eq:second} into \eqref{eq:two}
-with $\alpha=4^{-d}$. Since $\sqrt{240}<16$, this gives
+
+\paragraph{The spatial entropy increment.}
+Under $Q$, \eqref{eq:descent} and \eqref{eq:linear} give, for $k\le t$,
+\begin{equation}\label{eq:tilted}
+ \E_Q f(X_k)+\tfrac\eta2\sum_{j<k}\E_Q\norm{u(X_j)}_2^2
+ \le 1+\eta I+kd\eta^2/2 .
+\end{equation}
+In particular $\E_Q f(X_s)/\eta\lesssim\eta^{-1}+I+d$.
+To bound $H_s$ from below, compare the first $s$ steps with independent
+fair signs. Write $Q_s$ for the prefix law and $P_s^0$
+for the law of the fair walk. By splitting the log density ratio at
+the original walk, $D(Q_s\Vert P_s^0)$ is at most $I+\sum_{j<s}\E_Q\log(2^d p_{X_j}(e_j))$.
+Since $\log(1-z)\le-z$, \eqref{eq:linear} bounds the sum by
+$\sum_{j<s}(2\E_Q\norm{u(X_j)}_2^2+K_j)$. By \eqref{eq:tilted} the
+divergence is $O(I+\eta^{-1}+d)$. Every fair endpoint has mass at most
+$(C/\sqrt s)^d$ by the central binomial coefficient bound. Projecting
+onto that endpoint gives
 \[
- \abs{(\mu_T-\mu_{T+2})f}
- \le \frac{16\cdot 2^d d^{3/2}}{(T+1)\sqrt\eta}.
+ H_s\ge (d/2)\log s-C(I+\eta^{-1}+d).
 \]
-Two applications of \eqref{eq:descent} give
+
+For the other direction, split $X_t/\eta$ into the sum of conditional
+means given the full past and the remaining martingale. The latter has
+second moment at most $dt$. By \eqref{eq:linear} with full histories,
+the expected sum of squared differences of those means from $-u(X_j)$
+is at most $2I$. Thus Cauchy--Schwarz and \eqref{eq:tilted} give
 \[
- \eta G_T\le \eta(G_T+G_{T+1})
-            \le(\mu_T-\mu_{T+2})f+d\eta^2.
+ \E_Q\norm{X_t/\eta}_2^2\le C t\big[d(1+t\eta)+\eta^{-1}+I\big].
 \]
-As $T\eta^{5/2}\le1$, the resulting $d\eta$ term in the bound for $G_T$
-is at most $d/(T\eta^{3/2})$. Combining with $G_T\le d/4$ proves the
-terminal upper bound in \eqref{eq:rates}.
+Add independent uniform noise on the unit cube centered at zero to
+this integer vector. Its differential entropy is $H_t$ by the disjoint
+cube interiors. Comparison with a centered spherical Gaussian of the
+same second moment gives
+\[
+ H_t\le\tfrac d2\log\!\left(C t\left[1+t\eta+
+                         (\eta^{-1}+I)/d\right]\right).
+\]
+Since $t/s\le6n$ and $t\eta\le3n$, subtraction and
+$\log(1+x)\le x$ give $H_t-H_s\le C(d\ell+\eta^{-1}+I)$.
+This subtraction is why the logarithm involves $T\eta$.
+
+It follows from \eqref{eq:absorb} that
+$L+\E_Q f(X_t)/\eta\le C(B/\eta+I)$. For the original law $I=0$
+and $L_j=D(A_j\Vert B_j)$. Conditioning instead on $f(X_t)\ge z$
+of probability $p>0$ costs $I=\log(1/p)$, so
+$z\le C(B+\eta\log(1/p))$. Integrating this exponential tail and using
+$\eta\le B$ proves \eqref{eq:budget}.
+
+\subsection{From the loss to the final gradient}
+
+By smoothness and $\norm u_2^2\le 2f$,
+$|f-Pf|\le 2\eta f+d\eta^2/2$. Applying $P$ and using
+\eqref{eq:descent} gives $|f-P^2 f|\le4\eta f+2d\eta^2$.
+Consequently $\mu_T((f-P^2f)^2)\lesssim\eta^2 B^2$.
+For $n\ge2$, use Lemma~\ref{lem:two} with $h=f$ and $s=\floor{1/\eta}$.
+Then $N\ge T/2$ and $N\eta^2\le2$. By \eqref{eq:budget},
+\[
+ \eta G_T\le(\mu_T-\mu_{T+2})f+d\eta^2
+     \lesssim B^{3/2}/(T\sqrt\eta)+d\eta^2 .
+\]
+We also have $G_T\le2\mu_T f\lesssim B$ for all $n$. This last
+bound suffices for $1\le n<2$, since $\sqrt{B/\eta}/n\ge1/2$.
+This proves both upper estimates.
+
+\paragraph{An explicit bound for small dimensions.}
+For a numerical constant one can also obtain $G_T\le6\cdot2^d d M$.
+We give the calculation to distinguish the loss in the one-sided
+comparison from the uniform order in Theorem~\ref{thm:main}.
+Use $s=0$ in Lemma~\ref{lem:two}. Here $K_0=4^d$ bounds $A_j/B_j$.
+The scalar comparison by functional domination \cite{SV} gives
+\[
+ \frac{(r-1)^2}{\phi(r)}\le
+ \frac{(K_0-1)^2}{K_0\log K_0-K_0+1}\le K_0/d
+ \qquad(0\le r\le K_0),
+\]
+with the continuous value at one. Indeed the reciprocal on the left is
+$\int_0^1(1-t)/(1+t(r-1))\,dt$. For $d\ge3$ use $\log4>4/3$,
+and for $d=1,2$ substitute $\log4>112/81$ from the first two terms of
+$4\operatorname{arctanh}(1/3)$.
+
+For $T\ge16$ the entropy sum satisfies
+\[
+ S\le d\log(T+2)+\tfrac83\sum_{j=0}^T G_j+2d(T+1)\eta
+   \le\tfrac{197}{24}d/\eta.
+\]
+Indeed the endpoint has at most $(T+2)^d$ possible values.
+In the log ratio of \eqref{eq:balance}, replacing the reverse gradient
+by the forward one costs at most $2\norm{v-u}_1\le2d\eta$.
+The conditional mean of the remaining log ratio is
+$2\sum_i u_i\operatorname{arctanh}u_i\le(8/3)\norm u_2^2$.
+Use \eqref{eq:descent}, $\log(T+2)\le2\sqrt T$ and
+$(T+1)\eta^2\le17/16$. Also $|f(y)-f(x)|\le d\eta/2$, so
+$P(f^2)\le f^2+d\eta^2 f+d^2\eta^2/4$.
+Since $(T+2)\eta^2\le9/8$, we have $\mu_j f\le1+9d/16$ through
+$T+2$ and $\mu_{T+2}(f^2)\le389d^2/128$.
+As $(197/24)(389/128)<25$, the one-sided proof with $K_0/d$ in
+place of $2/\alpha$ yields
+$G_T\le5\cdot2^d d/(T\eta^{3/2})+d\eta$.
+Now use $\eta\le M$ and $G_T\le d/4$, the latter also covering
+$T<16$ where $M>1/2$.
 
 \section{Passage times in one dimension}\label{sec:passage}
 
 Write $f'=-c$, with $0\le c\le1/2$. In units of $\eta$, the walk at
 cell $i$ moves one cell to the right with probability $p_i=(1+c_i)/2$,
-where $c_i=c(i\eta)$. We need the time to cross a succession of cells
+where $c_i=c(i\eta)$. The fixed-environment crossing identities are classical
+\cite{Gold}. We need the time to cross a succession of cells
 in which $c_i$ increases. A walk can return to cells of smaller drift,
 so the passage moments at cell $i$ depend on the drift to its left.
 
@@ -384,7 +588,7 @@ Indeed, on the event of a first crossing at $j$, the remaining sum has
 conditional mean zero. The contribution of this event to $\E Z_n^2$ is
 at least $u^2$ times its probability. Sum over $j$ and use $\E Z_n^2\le n$.
 
-\section{One loss giving both lower bounds}\label{sec:lower}
+\section{One scalar loss for both outputs}\label{sec:lower}
 
 Choose a shallow slope magnitude $a$, a candidate terminal slope magnitude
 $b$, and a time scale $W$ by
@@ -514,13 +718,13 @@ $1/a\le W$, we have
 \paragraph{Remaining on the plateau.}
 Condition on any attainable $\tau$ in \eqref{eq:window}. Use fresh coins
 for a homogeneous walk of drift $b$ from the midpoint. This coupling
-holds until exit, and $n=\floor{13W}$ steps cover the remaining time.
+holds until exit, and $N_{\rm stay}=\floor{13W}$ steps cover the remaining time.
 The deterministic displacement is at most
 $13W\eta b\le13/(1024b)<1/(32b)$ by \eqref{eq:scales}. An exit would
 require a centered displacement of magnitude at least $1/(32b)$.
 The probability of such a displacement is at most
 \begin{equation}\label{eq:stay}
- n\eta^2(32b)^2\le13\eta<1/8
+ N_{\rm stay}\eta^2(32b)^2\le13\eta<1/8
 \end{equation}
 by the maximal inequality. The joint probability of reaching the
 midpoint in the window and staying on the plateau through $T$ is at
@@ -529,12 +733,207 @@ path cannot have crossed the midpoint. Thus on this event $c(X_t)\ge a$
 throughout and $c(X_T)=b$. We obtain $G_T\ge b^2/2$ and
 $\Gbar_T\ge a^2/2$, as required.
 
+In dimension $d$ take $f_d(x)=f(x_1)$. Its gap and Lipschitz
+bound are unchanged, and its first coordinate has exactly the law
+above. This gives the two explicit lower estimates in
+Theorem~\ref{thm:main}.
+
+\section{How dimension changes the two rates}\label{sec:high}
+
+There are two effects of noise near a minimum. Even a separable loss
+can sustain squared gradient of order $\eta$ per coordinate. A coupled
+loss can do more at a prescribed time. We first show how to accumulate
+loss of order $\eta\ell$ per coordinate and then use it to pay for a
+steep descent in a different direction.
+
+\subsection{A contribution at every late time}
+
+Use $h(x)=(1-\cos x)/2$ on the line. It starts at its minimum.
+For $S_t=\E\sin^2 X_t$, the conditional expectation of $\sin^2 X_{t+1}$
+at $x$ equals
+\[
+ \sin^2\eta+\big(\cos(2\eta)-\tfrac12\cos x\sin(2\eta)\big)\sin^2 x .
+\]
+For $\eta\le1/4$ this gives
+$S_{t+1}\ge\eta^2/2+(1-2\eta)S_t$, whence $S_t\gtrsim\eta$ for
+$t\ge T/2$ since $T\eta\ge1$. For $1/4\le\eta\le1$, each direction
+has probability at least $1/4$, giving a conditional lower bound
+$\tfrac12\min(\sin^2\eta,\cos^2\eta)$ bounded away from zero.
+Thus $h$ contributes order at least $\eta$ to both statistics.
+
+\subsection{Accumulating loss in a block of coordinates}
+
+We construct a nonnegative loss on $2m$ coordinates, zero at the origin,
+with
+\begin{equation}\label{eq:rich}
+ G_T\gtrsim m\eta\ell\min\{1,\sqrt{m\ell}/n\}
+ \qquad(m\ge n,\quad n\text{ sufficiently large}).
+\end{equation}
+The threshold on $n$ is absolute. Write the coordinates as $x,y\in\R^m$
+and put $z=m^{-1/2}\sum_i y_i$. For $\kappa=1/100$ set
+\[
+ U(x)=\kappa\eta\sum_{i=1}^m\log(1+x_i^2/\eta).
+\]
+The derivative in one coordinate is small enough that the motion
+still spreads on the scale $\eta\sqrt t$. At this scale the logarithm
+is of order $\log(1+t\eta)$.
+
+Let $V(z)\ge0$ be nondecreasing with derivative $c$ in $[0,\sqrt m/2]$
+of Lipschitz constant at most $\kappa$, to be specified below.
+We want the loss to equal $U-V$ while this difference is large and to
+stay nonnegative everywhere. Define
+\begin{equation}\label{eq:join}
+ f(x,y)=U\psi(V/U),\qquad
+ \psi(w)=
+ \begin{cases}
+ 1-w & 0\le w\le 1/2,\\
+ (3/2-w)^2/2 & 1/2\le w\le 3/2,\\
+ 0 & w\ge3/2 .
+ \end{cases}
+\end{equation}
+Use zero at $U=0$. For $w=V/U$, the coefficients of $\nabla U$ and
+$\nabla V$ in $\nabla f$ are $\beta=\psi-w\psi'\in[0,1]$ and
+$-\theta=\psi'\in[-1,0]$. At $U=0$ take both coefficients zero.
+
+Here are the global regularity checks. We have
+$|\partial_i U|\le\kappa\sqrt\eta$,
+$\operatorname{Lip}(\nabla U)\le2\kappa$ and
+$\norm{\nabla U}_2^2\le4\kappa U$, while
+$\norm{\nabla V}_2^2=c^2\le2\kappa V$ by nonnegativity and smoothness.
+Thus each partial derivative of $f$ has magnitude at most $1/2$.
+In the transition region the extra Hessian term has operator norm
+\[
+ \norm{\nabla V-w\nabla U}_2^2/U
+ \le 2\kappa w+4\kappa w^2\le12\kappa
+\]
+by orthogonality. The other terms contribute at most $3\kappa$.
+This bound integrates along every segment in $U>0$, since there the
+gradient is locally Lipschitz and the same chain rule applies almost
+everywhere along the segment, including constant portions of a joining
+level. At $U=0$ differentiability follows from $0\le f\le U$ and the
+gradient tends to zero by the bounds above whenever $V\le3U/2$.
+A segment either lies in $x=0$ or meets it at most once. This proves
+the required global Lipschitz estimate and the gap is zero.
+
+Write $x_t,z_t$ for the evolving variables. We claim that for absolute
+$c_0,C_0>0$ and every $t\ge1$,
+\begin{equation}\label{eq:store}
+ \Pr\{U(x_t)< c_0 m\eta\log(1+t\eta)\}\le C_0/m .
+\end{equation}
+Couple $|(x_t)_i|$ from below by the absolute value of a scalar walk
+$Y_t$ with gradient $2\kappa\eta Y_t/(\eta+Y_t^2)$, using independent
+comparison walks for different $i$. At equal positive radii the actual
+inward bias is multiplied by $\beta\le1$. At unequal radii the lattice
+parity gives a separation of at least $2\eta$, and at zero the next
+radius is $\eta$. Thus common independent uniforms for outward moves
+preserve the ordering even though $\beta$ depends on all coordinates.
+
+Expanding the second power gives
+$(1-4\kappa)t\eta^2\le\E Y_t^2\le t\eta^2$. In the fourth power the
+odd terms have nonpositive conditional expectation, so
+$\E Y_{t+1}^4\le\E Y_t^4+6\eta^2\E Y_t^2+\eta^4$ and
+$\E Y_t^4\le3t^2\eta^4$. By Cauchy--Schwarz,
+$\Pr(Y_t^2\ge t\eta^2/2)\ge(1/2-4\kappa)^2/3$.
+This probability exceeds $1/16$. Chebyshev's inequality gives at
+least $m/32$ successes except with probability at most $64/m$.
+Thus $C_0=64$ and $c_0=\kappa/64$ work in \eqref{eq:store}, since
+$\log(1+v/2)\ge\tfrac12\log(1+v)$.
+
+\subsection{Timing the descent in the remaining coordinates}
+
+Call a time $t$ good if $t\eta\ge1$ and the lower bound on $U$ in
+\eqref{eq:store} holds. The expected number of other times among
+$0,\ldots,T-1$ is at most $2/\eta+C_0T/m\le(2+C_0)/\eta$.
+Fix $K=8(2+C_0)$. With probability at least $7/8$ at most
+$k=\ceil{K/\eta}$ times are bad. We need no simultaneous concentration
+over the entire trajectory.
+
+The projected motion has the representation
+\[
+ z_t=Z_t+\eta\sum_{j<t}\theta_j c(z_j),\qquad
+ \Pr\{\max_{t\le T}|Z_t|>D\}\le1/16,\quad D=4\eta\sqrt T .
+\]
+Indeed the centered increments of $Z$ are martingale differences with
+conditional variance at most $\eta^2$ by conditional independence of
+the signs. The first-crossing argument of Section~\ref{sec:passage}
+applies unchanged. Work on the event that this maximum is at most
+$D$, the count of bad times is at most $k$, and $T$ is good. Its
+probability is at least $1-1/16-1/8-C_0/m\ge1/2$ for large $n$.
+
+Fix a small absolute $\varepsilon>0$ and define
+\[
+ H=1+n/\sqrt{m\ell},\qquad
+ a^2=\varepsilon m\eta\ell/n,\qquad b^2=\varepsilon m\eta\ell/H .
+\]
+For large $n$, $b>a$ and $b\le\sqrt m/2$ since $\eta\le1/n$.
+The uncertainty in the time of arrival is at most $q$ steps in the
+comparison below. Set
+\[
+ p=\ceil{D/(\eta a)},\qquad q=k+p,\qquad
+ r=\ceil{\frac{\log(b/a)}{\log(1+\kappa\eta)}},\qquad j_0=T-q-r .
+\]
+Indeed $p\eta\le\eta+4n/\sqrt{\varepsilon m\ell}$ and
+$r\eta\lesssim\log n$. Hence $q+r=o(T)$ uniformly for $m\ge n$ with
+$\varepsilon$ fixed. In particular $j_0>0$.
+
+Take $c=a$ on $[-D,j_0\eta a]$. To the left let it decrease linearly
+to zero over distance $a/\kappa$ and then remain zero. To the right
+let it increase with slope $\kappa$ to $b$ and then remain $b$.
+Use $V(z)=\int_{-\infty}^z c(v)\,dv$. Use a deterministic reference trajectory to place the ramp.
+The recursion $w_0=0$, $w_{j+1}=w_j+\eta c(w_j)$ reaches the foot of the ramp at
+$j_0$ and first has slope $b$ at $j_0+r=T-q$. During the climb the
+slope is multiplied by $1+\kappa\eta$ at each step until it is capped.
+
+Since $0\le\theta_j\le1$ and $c$ is nondecreasing, induction in the
+sum representation gives $-D\le z_t\le w_{t+p}$, using
+$w_p=p\eta a\ge D$. We next verify that every good time has
+$\theta_t=1$. This check uses only the upper comparison. For
+$t+p\le j_0$,
+\[
+ V(w_{t+p})=a^2/(2\kappa)+aD+(t+p)\eta a^2 .
+\]
+Here $aD/(m\eta)=4\sqrt{\varepsilon\ell/m}$,
+$p\eta a^2\le aD+\eta a^2$ and
+$(t/T)\ell\le\log(1+t\eta)$ by concavity. For $t+p>j_0$ we have
+$t\ge T/2$ for large $n$, and
+\[
+ V(w_{t+p})\le a^2/(2\kappa)+aD+ n a^2+
+             b^2/(2\kappa)+(1+q+p)\eta b^2 .
+\]
+The last two terms cover the continuous ramp area, one overshoot and
+the plateau. As $(1+q+p)\eta\le C(1+\varepsilon^{-1/2})H$, both
+cases give, for $t\eta\ge1$,
+\[
+ V(z_t)\le C(\sqrt\varepsilon+\varepsilon)m\eta\log(1+t\eta).
+\]
+All constants here are independent of $\varepsilon$. Choose it so
+the coefficient is at most $c_0/2$, then take $n$ sufficiently large.
+By \eqref{eq:join} the descent is fully active at every good time.
+
+Finally let $g_t$ count good times before $t$ and extend
+$w_j=j\eta a$ to negative indices. Then $z_t\ge w_{g_t-p}$.
+Indeed the initial offset $-D$ is at least $w_{-p}$. At each good
+time the slope is at least the comparison slope by induction, using
+$c(z_t)\ge a$ when the comparison index is negative. Bad times
+contribute nonnegative drift. Summing gives the assertion, with
+comparison increments $\eta a$ for negative indices. Hence
+$z_T\ge w_{T-q}$ and $\theta_T=1$. The last $m$ coordinates alone
+give squared gradient $b^2$ on the event. Since
+$1/H\asymp\min\{1,\sqrt{m\ell}/n\}$, this proves \eqref{eq:rich}.
+
 \begin{proof}[Completion of the proof of Theorem~\ref{thm:main}]
-In both cases take $f_d(x)=f(x_1)$ in dimension $d$. The gradient has
-only its first component nonzero, its Lipschitz bound is unchanged, and
-the gap is identical. The first coordinate has exactly the law just
-analyzed. This transfers both lower estimates to $\F_d$ and completes
-the proof together with Section~\ref{sec:upper}.
+Use the scalar loss of Section~\ref{sec:lower} on one coordinate.
+If $n$ is sufficiently large and $d\ge 8n$, reserve
+$2m$ coordinates with $m=\floor{d/4}$ for \eqref{eq:rich}.
+Use the cosine loss on all remaining coordinates. Otherwise omit the
+coupled block. In that case the last term of \eqref{eq:split} is
+$O(d\eta)$, since either $\ell$ is bounded or
+$\ell\sqrt{d\ell}/n\le \sqrt{8\ell^3/n}$.
+For $d=1$, $\eta\le 1/n\le M$ suffices. For $d\ge2$ a constant
+fraction of the coordinates carry the cosine loss. Adding losses on
+disjoint blocks preserves the gradient bounds and only the scalar
+construction uses initial gap. Each block has its own prescribed law,
+and squared norms add. The same loss therefore gives both lower bounds.
 \end{proof}
 
 \section{The logarithmic delay at the critical step}\label{sec:critical}
@@ -660,6 +1059,222 @@ $\Pr(D_u\le T)=O_u((\log T)^{-2})$. Every path with $c(X_T)\ge u$
 visits that cell, so $G_T\le u^2+b^2\Pr(D_u\le T)$. Letting $T\to\infty$
 and then $u\downarrow0$ gives $G_T\to0$ for this placement.
 
+\section{How much freedom to choose the output time?}\label{sec:steps}
+
+A schedule can return an earlier iterate simply by setting all later
+steps to zero. We measure this freedom by the range of the total step
+size. Even a schedule that reacts to past signs can be forced onto a
+steep slope if its total step size is prescribed too closely.
+Related questions depend on what the rule can observe. Fakhry
+\cite[Theorem~1]{Fakhry} studies smooth convex descent with adversarial
+relative errors and allows the current reported norm to guide the step.
+Gladden \cite{Gladden} budgets private randomness for a schedule drawn
+in advance and studies convex function error. For SignSGD on a
+quadratic, Singh, Mishra and Raut \cite[Proposition~2]{SMR} analyze
+a constant-step noise floor under multiplicative noise for an off-grid start. Here we keep
+the additive uniform law and allow the schedule to respond to past
+observations.
+
+Use the same sign update with a nonnegative scalar step $h_j$ chosen
+before drawing the fresh perturbation at time $j$. The rule may use
+the entire past and independent randomness. Fix
+\[
+ 1\le n\le\sqrt T,\qquad n^2/T\le Q\le1,\qquad 0\le w\le n.
+\]
+Let $\mathcal A$ be the rules that satisfy, almost surely for each $f\in\F_d$,
+\begin{equation}\label{eq:stepbudget}
+ n-w\le\sum_{j=0}^{T-1}h_j\le n,\qquad
+ \sum_{j=0}^{T-1}h_j^2\le Q .
+\end{equation}
+The output is always $X_T$. Write $G_t^\pi$ for the expected squared
+gradient at step $t$ under rule $\pi$.
+
+\begin{theorem}\label{thm:steps}
+For every $d\ge1$ and all the budgets above, put
+$B_Q=1+(dQ/n)\log(1+n)$. Then
+\[
+ \frac{1}{1+w+\sqrt{nQ}}
+ \ \lesssim\ \inf_{\pi\in\mathcal A}\sup_{f\in\F_d} G_T^\pi(f)
+ \ \lesssim\ \frac{dQ}{n}+\frac{B_Q}{1+w+\sqrt{nQ/B_Q}} .
+\]
+One loss on the line, embedded in the first coordinate, gives the
+lower bound for all the rules.
+\end{theorem}
+
+The bounds match in fixed dimension, and with universal factors
+whenever $dQ(1+w+\sqrt{nQ}+\log(1+n))\le n$. On the right one may also replace
+$Q$ by any $q\in[n^2/T,Q]$, including in $B_Q$, by restricting the rules.
+For example, take $n=\sqrt T/2$ and $Q=1$ with $T\ge4$.
+The optimal order in fixed dimension is $1/(T^{1/4}+w)$.
+At $w=0$, the square budget allows many schedules, yet none improves
+the order of the constant step. At $w=n$, a uniformly sampled iterate
+gives the optimal order. The upper bound concerns the best rule in
+the class.
+
+For $w=0$ and $Q=n^2/T$, equality in Cauchy--Schwarz forces
+$h_j=n/T$, so Theorem~\ref{thm:main} gives the full dimension dependence.
+In particular, when $n=T^{1/3}$ this forces the critical step $T^{-2/3}$.
+Increasing $Q$ to one reduces the optimal order in fixed dimension
+from one to $T^{-1/6}$ with the same total step size.
+
+\begin{proof}[Upper bound]
+Set $k=\ceil{n^2/Q}\le T$ and $h=n/k$, so $1/k\le h\le1/\sqrt k$
+and $Q/2\le kh^2\le Q$. Use $k$ equal steps and then stop moving.
+Since $1+dh\log(1+n)\le B_Q$ and $k h^{3/2}=\sqrt{nkh^2}$,
+Theorem~\ref{thm:main} gives an upper bound of order
+$dQ/n+B_Q/(1+\sqrt{nQ/B_Q})$.
+
+Alternatively, for $w>0$, choose the number of active steps uniformly
+from the integers $1\le j\le k$ with $jh\ge n-w$, independently of
+the signs. There are $m\ge w/h$ such integers. For the full run let
+$i$ be the first of them and shift the infimum of $f$ to zero.
+Then $\E f(X_i)\lesssim B_Q$ by \eqref{eq:budget} if $i\ge\floor{1/h}$
+and by $\E f(X_i)\le1+dh/2$ otherwise. Summing \eqref{eq:descent}
+from $i$ through $k$, with one fictitious extra step, gives
+$h\sum_{j=i}^k G_j\lesssim B_Q+mdh^2$. Thus the second rule gives
+$O(B_Q/w+dQ/n)$. Use this rule when $w\ge1+\sqrt{nQ/B_Q}$
+and the first one otherwise.
+\end{proof}
+
+\subsection{A descent timed by cumulative step size}\label{sec:project}
+
+We prove the lower bound in a form that also accounts for the initial
+gap. For $Q/n\le A\le dn$, set
+\[
+ H=1+w+\sqrt{nQ/A}.
+\]
+We construct a single loss of gap at most $A$ for which every predictable rule
+obeying \eqref{eq:stepbudget} on that loss satisfies
+\begin{equation}\label{eq:project}
+ G_T^\pi\gtrsim\min\{d,A/H\},\qquad
+ \frac1T\sum_{t=1}^T G_t^\pi\gtrsim A/n .
+\end{equation}
+Taking $A=d=1$ gives the lower bound in Theorem~\ref{thm:steps}.
+The same scalar construction works in larger dimensions even if the
+rule observes all coordinates.
+
+Use the projection $z=d^{-1/2}\sum_i x_i$ and
+$f(x)=-\int_0^z c(v)\,dv$. We will take $c$ nonnegative,
+$1$-Lipschitz and at most $\sqrt d/2$. The projected process satisfies
+\[
+ z_t=Z_t+\sum_{j<t} h_j c(z_j),\qquad
+ \Pr\{\max_{t\le T}|Z_t|>D\}\le 1/16,\qquad D=4\sqrt Q .
+\]
+Indeed the noise in the projection is a martingale difference
+of conditional variance at most $h_j^2$ given the past and the step.
+Thus $\E Z_T^2\le Q$ and the first-crossing argument applies.
+
+Put $\delta=2^{-12}$ and set
+\[
+ a^2=\delta A/n,\qquad
+ b^2=\delta\max\{A/n,\min(d,A/H)\},\qquad p=D/a .
+\]
+In particular $a\le b\le\sqrt{\delta d}$,
+$b/a\le\sqrt n$, $b^2H\le3\delta A$ and
+$p=4\sqrt{nQ/(\delta A)}$. For the third inequality use $H\le 1+2n$.
+
+Set $s_0=n-w-p-Q/2-\log(b/a)$. If $s_0\ge0$, let $c=a$ through
+$z=a s_0$, increase it with slope one to $b$ and then keep it constant
+for now. Measure travel time by
+\[
+ F(z)=\int_0^z\frac{du}{c(u)} .
+\]
+The plateau begins at time $s_0+\log(b/a)=n-w-p-Q/2$ in this
+coordinate. For any $h\ge0$ and $y\in\R$,
+\begin{equation}\label{eq:travel}
+ h-h^2/2\le\log(1+h)\le F(y+h c(y))-F(y)\le h ,
+\end{equation}
+by integrating between the bounds $c(y)\le c(y+v)\le c(y)+v$ for
+$v\ge0$. Compute $z_+=F^{-1}(n+p)$ with this nondecreasing profile.
+Starting there, taper $c$ to zero with slope $-1$ and keep it zero
+thereafter. The area to the right of zero is at most
+\[
+ n a^2+b^2(1+w+2p+Q/2)
+ \le [\delta+3\delta(2+8/\sqrt\delta)]A<A .
+\]
+The ramp and taper cost $(b^2-a^2)/2+b^2/2\le b^2$.
+The part at height $b$ lasts $w+2p+Q/2$ units of travel time.
+
+On $\max|Z_t|\le D$, compare the projection with two recursions
+$y_{j+1}^\pm=y_j^\pm+h_j c(y_j^\pm)$ starting at $\pm D$, using the
+realized steps and the profile before tapering. Since $F(D)\le p$,
+\eqref{eq:travel} gives $y_t^+\le z_+$ throughout. Induction in the
+sum for $z_t$ now yields $y_t^-\le z_t\le y_t^+$, since all previous
+positions are in the nondecreasing part. At the last step
+\[
+ F(y_T^-)\ge -p+\sum_j(h_j-h_j^2/2)\ge n-w-p-Q/2 .
+\]
+Thus the final slope is $b$, and all slopes through $T$ are at least
+$a$. No conditioning on a realized schedule was used.
+
+If $s_0<0$, then $n<2(w+p)$ since $1+\log n\le n$.
+In particular $n\lesssim H$, so a slope of $a$ suffices.
+Keep it constant through $na+D$ and taper to zero as above.
+The area is at most
+$n a^2+aD+a^2/2\le(3\delta/2+4\sqrt\delta)A$
+by $Q/n\le A$. On the same maximal event the projection never leaves
+the constant part. Both cases prove \eqref{eq:project}.
+
+\paragraph{A dimension-dependent obstruction for variable steps.}
+Theorem~\ref{thm:steps} does not settle the general growing-dimension
+case. A further lower bound, valid even for adaptive rules, is
+\[
+ \inf_{\pi\in\mathcal A}\sup_{f\in\F_d}G_T^\pi(f)
+ \gtrsim \frac dT(1-w/n)^2 .
+\]
+Take $f(x)=\sum_i(1-\cos(\omega x_i))/2$ with $\omega^2=1/(8n)$.
+This loss has gap zero, gradient Lipschitz constant $\omega^2/2$ and
+partial derivatives bounded by $\omega/2$. Put
+$U_j=\sum_i\sin^2(\omega X_{j,i})$ and $S_j=\sum_{i<j}h_i$.
+Given the past and $h=h_j\le1$, the conditional mean of $U_{j+1}$
+is at least
+\[
+ (1-3\omega^2 h)U_j+d\omega^2 h^2/2
+ \ge e^{-6\omega^2 h}U_j+d\omega^2 h^2/2 .
+\]
+Indeed the coefficient of $\sin^2(\omega x_i)$ in the calculation of
+Section~\ref{sec:high} is now
+$\cos(2\omega h)-(\omega/2)\cos(\omega x_i)\sin(2\omega h)$,
+and $\sin^2(\omega h)\ge\omega^2 h^2/2$.
+Multiplying by the predictable $e^{6\omega^2 S_{j+1}}$ and summing gives
+$e^{3/4}\E U_T\ge(d\omega^2/2)\E\sum_j h_j^2$.
+Use $G_T^\pi=(\omega^2/4)\E U_T$ and $\sum_j h_j^2\ge(n-w)^2/T$.
+Conversely, the feasible constant step $(n-w)/T$ gives
+$G_T\le2+d(n-w)^2/T$ by \eqref{eq:descent} and $\norm{\nabla f}_2^2\le2f$
+after shifting the infimum to zero. Combined with Theorem~\ref{thm:steps}
+this gives order $1+d(n-w)^2/T$ uniformly for $1\le n\le2$.
+
+\subsection{Varying the initial gap}\label{sec:gap}
+
+Return to the constant step and notation of Theorem~\ref{thm:main}.
+We can now separate the effect of initialization from that of the noise. Let $\F_d(\Delta)$ replace the gap bound one by any $\Delta\ge0$.
+With $B_\Delta=\Delta+d\eta\ell$ and
+$R(v)=v\min\{1,\sqrt{v/\eta}/n\}$, the two separate suprema satisfy
+\begin{equation}\label{eq:gaprate}
+\begin{aligned}
+ \sup_{\F_d(\Delta)}G_T &\asymp d\eta+\min\{d,R(B_\Delta)\},\\
+ \sup_{\F_d(\Delta)}\Gbar_T &\asymp d\eta+\min\{d,\Delta/n\}.
+\end{aligned}
+\end{equation}
+In particular, at a global minimum the entire last term of
+\eqref{eq:split} remains, whereas the average has order $d\eta$.
+
+For the upper bounds, the initial 1 in \eqref{eq:tilted} becomes
+$\Delta$. All additive $\eta^{-1}$ terms in the ensuing entropy
+estimates come from dividing that initial value by $\eta$. Thus
+\eqref{eq:budget} holds with $B_\Delta$, since $B_\Delta\ge\eta\log2$.
+The terminal argument still works when $n<2$ since then
+$\sqrt{B_\Delta/\eta}/n\ge\sqrt{\log2}/2$. Also use the cap $d/4$.
+
+For the lower bounds, the zero-gap blocks already give the noise terms,
+using the cosine loss on every coordinate when the coupled block is
+unnecessary. As $R(v+w)\asymp R(v)+R(w)$ and $R(dn)=dn$ by $n\eta\le1$,
+it remains to obtain $\min\{d,R(A)\}$ and $A/n$ for
+$A=\min(\Delta,dn)$. If $A<\eta$, the noise floor
+$d\eta$ suffices. Otherwise use \eqref{eq:project} with $w=0$ and
+$Q=T\eta^2=n\eta$, which gives $A/H\asymp R(A)$.
+This proves \eqref{eq:gaprate}.
+
 \section{Finite examples and verification}\label{sec:examples}
 
 For a moderate horizon take $T=4096$, $\eta=1/R$ and the shape in
@@ -688,33 +1303,85 @@ nondecreasing and remains below $2^{-40}$. Multiplying its final value
 by $b^2$ bounds the error in either gradient statistic. The ratio bounds
 use opposite endpoints of the two enclosures.
 
-The script tests \eqref{eq:tel} on a nonreversible planar chain and
-checks \eqref{eq:rec} by forward propagation with a geometric tail bound.
+The script checks both identities in \eqref{eq:tel} on a nonreversible
+planar chain and \eqref{eq:balance} on paths conditioned on an endpoint
+event. It tests \eqref{eq:rec} by forward propagation with a geometric tail bound.
 For six larger pairs $(T,\eta)$ it encloses passage moments and checks
-the placement, gap and probability estimates together. The general
-bounds and limits rely solely on the proofs above.
+the placement, gap and probability estimates together. It also checks
+the deterministic timing and area inequalities for two choices of
+the block size in Section~\ref{sec:high}. On an eight-step walk with
+history-dependent steps it checks the projected noise variance,
+the path comparisons and \eqref{eq:travel}. Three additional steps test
+the interior and both ends of the ramp. The general bounds and
+limits rely on the proofs above.
+
+\paragraph{Scope of the formal proofs.}
+A separate Lean~4 development proves the fixed-dimensional bounds
+$2^{-17}M\le\sup G_T\le17\cdot2^d d^{3/2}M$ and
+$1/(32n)\le\sup\Gbar_T\le(1+d)/n$, with one joint witness obtained
+by a discrete clock. It also proves the one-sided part of
+Lemma~\ref{lem:two} for $s=0$, Lemma~\ref{lem:passage} and
+Proposition~\ref{prop:crit}. The two-sided comparison \eqref{eq:two},
+the explicit $6\cdot2^d d$ bound, the matching dimension dependence
+in Theorem~\ref{thm:main}, the variable-step bounds in
+Section~\ref{sec:steps} and the gap bounds \eqref{eq:gaprate} are
+proved analytically here and lie outside that development. The clock
+construction differs from the passage-time proof in
+Section~\ref{sec:lower}. The critical expansion uses the placement
+in \eqref{eq:place}.
 
 \section*{Author contributions and use of AI}
 Qian Peng and Peiwei Wu conceived the research program, shaped the framework and proof strategy, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
 
 \begingroup
 \small
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 \bibitem{BWAA}
 J.~Bernstein, Y.-X.~Wang, K.~Azizzadenesheli and A.~Anandkumar.
 \href{https://proceedings.mlr.press/v80/bernstein18a.html}{signSGD: Compressed optimisation for non-convex problems}.
 In \emph{Proceedings of the 35th International Conference on Machine Learning},
 PMLR \textbf{80} (2018), 560--569.
 
+\bibitem{DS}
+Y.~Drori and O.~Shamir.
+\href{https://proceedings.mlr.press/v119/drori20a.html}{The complexity of finding stationary points with stochastic gradient descent}.
+In \emph{Proceedings of the 37th International Conference on Machine Learning},
+PMLR \textbf{119} (2020), 2658--2667.
+
+\bibitem{Fakhry}
+M.~Fakhry.
+\href{https://hexagonmath.org/2612.07570}{Adaptive stepsizes provably outperform predetermined schedules in relatively inexact gradient descent}.
+Hexagon 2612.07570 (2026).
+
 \bibitem{GL}
 S.~Ghadimi and G.~Lan.
 \href{https://doi.org/10.1137/120880811}{Stochastic first- and zeroth-order methods for nonconvex stochastic programming}.
 \emph{SIAM Journal on Optimization} \textbf{23} (2013), no.~4, 2341--2368.
 
+\bibitem{Gladden}
+M.~Gladden.
+\href{https://hexagonmath.org/2612.08179}{How many private bits improve noisy gradient descent?}
+Hexagon 2612.08179 (2026).
+
+\bibitem{Gold}
+I.~Y.~Goldsheid.
+\href{https://doi.org/10.1007/s00440-006-0038-x}{Simple transient random walks in one-dimensional random environment: The central limit theorem}.
+\emph{Probability Theory and Related Fields} \textbf{139} (2007), nos.~1--2, 41--64.
+
 \bibitem{Jiang}
 W.~Jiang, D.~Yu, S.~Yang, W.~Yang, Z.~Li and L.~Zhang.
 Better convergence guarantees for sign-based momentum methods.
 \href{https://arxiv.org/abs/2507.12091}{arXiv:2507.12091} (2026).
+
+\bibitem{Jin}
+R.~Jin, Y.~Huang, X.~He, H.~Dai and T.~Wu.
+Stochastic-sign SGD for federated learning with theoretical guarantees.
+\href{https://arxiv.org/abs/2002.10940}{arXiv:2002.10940} (2021).
+
+\bibitem{Speed}
+S.~Lee, J.~S.~Lee and J.-M.~Park.
+\href{https://doi.org/10.1103/51w9-15cd}{Speed limits for discrete-time Markov chains}.
+\emph{Physical Review E} \textbf{112} (2025), 044132.
 
 \bibitem{SR}
 M.~Safaryan and P.~Richt\'arik.
@@ -722,11 +1389,28 @@ M.~Safaryan and P.~Richt\'arik.
 In \emph{Proceedings of the 38th International Conference on Machine Learning},
 PMLR \textbf{139} (2021), 9224--9234.
 
+\bibitem{SV}
+I.~Sason and S.~Verd\'u.
+\href{https://doi.org/10.1109/TIT.2016.2603151}{$f$-divergence inequalities}.
+\emph{IEEE Transactions on Information Theory} \textbf{62} (2016), no.~11, 5973--6006.
+
+\bibitem{SMR}
+S.~Singh, A.~Mishra and S.~Raut.
+Same loss, same noise, opposite schedules: Noise structure and optimizer
+normalization jointly determine whether learning-rate cooldown helps.
+\href{https://arxiv.org/abs/2607.12360}{arXiv:2607.12360} (2026).
+
+\bibitem{TWC}
+Z.~Tang, Y.~Wang and T.-H.~Chang.
+\href{https://doi.org/10.1609/aaai.v38i14.29454}{$z$-SignFedAvg: A unified stochastic sign-based compression for federated learning}.
+\emph{Proceedings of the AAAI Conference on Artificial Intelligence}
+\textbf{38} (2024), no.~14, 15301--15309.
+
 \bibitem{TYZ}
 H.~Tao, D.~Yu and L.~Zhang.
 When and why SignSGD outperforms SGD: A theoretical study based on
 $\ell_1$-norm lower bounds.
-\emph{Advances in Neural Information Processing Systems} (2026).
+\emph{Advances in Neural Information Processing Systems} \textbf{39} (2026), to appear.
 \href{https://arxiv.org/abs/2605.06615}{arXiv:2605.06615}.
 
 \bibitem{Yu}

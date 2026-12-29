@@ -2,13 +2,11 @@
   "title": "Sharp last-iterate and time-average rates for noisy SignSGD",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "version": "v1.0.0",
   "publication_date": "2026-12-28",
   "creators": [
     {
       "name": "Peng, Qian",
       "orcid": "0009-0009-2486-2485",
-      "email": "qianpeng@student.unimelb.edu.au",
       "affiliations": []
     },
     {
@@ -17,19 +15,24 @@
       "affiliations": []
     }
   ],
-  "description": "<p>We study SignSGD with independent uniform noise on [−1, 1] added to each gradient component before taking signs. In any fixed dimension the loss has a 1-Lipschitz gradient, gradient components bounded in magnitude by 1/2, and initial optimality gap at most one. For every horizon T ≥ 1 and constant step 1/T ≤ η ≤ 1/√T, the worst expected squared gradient at the final iterate has order min{1, 1/(Tη<sup>3/2</sup>)}. The worst time average of the expected squared gradients has order 1/(Tη).</p><p>At η = T<sup>−2/3</sup> the terminal quantity can remain bounded away from zero while the time average decays as T<sup>−1/3</sup>. A two-step relative entropy inequality yields the upper bound without reversibility. For each horizon and step, a single one-dimensional loss gives both lower bounds. The first-passage analysis identifies a logarithmic delay in the mean crossing time and determines the leading variance.</p>",
+  "description": "<p>For SignSGD with independent uniform perturbations on [−1, 1] in each coordinate, write n = Tη and B = 1 + dη log(1 + n). The worst expected squared Euclidean gradient norm at the last iterate has order dη + B min{1, √(B/η)/n}. The worst time average over steps 1 through T has order dη + 1/n. The constants are universal for all dimensions d, horizons T ≥ 1 and constant steps 1/T ≤ η ≤ 1/√T. The loss has Euclidean 1-Lipschitz gradient, partial derivatives bounded in magnitude by 1/2 and initial gap at most one.</p><p>A two-sided comparison of the laws two steps apart yields a bound independent of the smallest reverse transition probability. A coupled construction starting at a global minimum makes the dimension-dependent logarithm necessary. The results also separate the contribution of an arbitrary initial gap from that of the noise. In fixed dimension, predictable nonnegative steps with total in [n − w, n] and sum of squares at most Q have optimal worst-case terminal order 1/(1 + w + √(nQ)), for 1 ≤ n ≤ √T, 0 ≤ w ≤ n and n²/T ≤ Q ≤ 1. A one-dimensional passage-time calculation identifies the logarithmic delay at the critical step.</p>",
   "keywords": [
     "SignSGD",
     "nonconvex optimization",
     "last-iterate convergence",
     "uniform noise",
-    "first-passage times"
+    "first-passage times",
+    "entropy production"
   ],
   "related_identifiers": [
     {
       "identifier": "https://github.com/zxcipo753/noisy-signsgd-exact-last-iterate-convergence-rates",
-      "relation": "isSupplementTo",
-      "resource_type": "software"
+      "relation": "isSupplementedBy",
+      "resource_type": "software",
+      "scheme": "url"
     }
-  ]
+  ],
+  "version": "1.1.0",
+  "access_right": "open",
+  "license": "cc-by-4.0"
 }

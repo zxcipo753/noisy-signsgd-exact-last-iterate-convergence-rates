@@ -229,12 +229,14 @@ def check_edges():
 
     for test in (loss, sign_test):
         g = {T: {x: test(x) for x in mu[T + 2]}}
-        for j in range(T - 1, -2, -1):
+        for j in range(T - 1, -3, -1):
             g[j] = {x: sum(w * g[j + 1][y] for y, w in kernel(x).items())
                     for x in mu[j + 2]}
         delta = integrate(T, test) - integrate(T + 2, test)
         assert delta != 0
         full_A = full_B = omitted = F(0)
+        moments = []
+        jensen = integrate(T, lambda x: (test(x) - g[T - 2][x])**2)
         for j, pairs in enumerate(edges):
             mean_A = mean_B = va = vb = F(0)
             for x, y, A, B in pairs:
@@ -248,12 +250,27 @@ def check_edges():
             assert mean_A == delta and mean_B == 0
             assert vb == (integrate(j + 2, lambda x: g[j][x]**2)
                           - integrate(j + 1, lambda x: g[j - 1][x]**2))
+            bias = integrate(j, lambda x: (g[j][x] - g[j - 2][x])**2)
+            assert bias <= jensen
+            assert va == (integrate(j + 1, lambda x: g[j - 1][x]**2)
+                          - integrate(j, lambda x: g[j - 2][x]**2) + bias)
             assert va <= K * vb
+            moments.append((va, vb, bias))
             full_A += va
             full_B += vb
         end2 = integrate(T + 2, lambda x: test(x)**2)
         assert 0 < omitted <= full_B  # dropping reverse-only edges loses variance
         assert full_B == end2 - integrate(1, lambda x: g[-1][x]**2)
+        for s in range(T + 1):
+            a, b, err = [sum(col) for col in zip(*moments[s:])]
+            assert a - err == (integrate(T + 1, lambda x: g[T - 1][x]**2)
+                               - integrate(s, lambda x: g[s - 2][x]**2))
+            assert b == end2 - integrate(s + 1, lambda x: g[s - 1][x]**2)
+            kl = sum(A * log_interval(A / B)[0] for row in edges[s:]
+                     for x, y, A, B in row if A > 0)
+            N = T - s + 1
+            assert Q * (N * delta)**2 <= 2 * kl * (a + b)
+            assert a + b <= 2 * end2 + N * jensen
         assert full_A <= K * end2
         assert Q * ((T + 1) * delta)**2 <= chi_up * full_B <= 2 * K * kl_lo * end2
     print(f"edges d={dim} T={T} cycle={ratio} pairs={sum(map(len, edges))} "
@@ -291,7 +308,7 @@ def check_embedding():
 
 
 def moment_brackets(a, b, r, h):
-    """Dyadic enclosures for (8) summed to the ramp end and the midpoint.
+    """Dyadic enclosures for passage moments summed to the ramp end and the midpoint.
 
     All four input-to-output dependencies are monotone on positive inputs.
     The grid need not hit the desired slope values with a unit-slope ramp.
@@ -303,7 +320,7 @@ def moment_brackets(a, b, r, h):
     ml, mh = scaled(1 / a)
     vl, vh = scaled(variance(a))
     sm_lo = sm_hi = sv_lo = sv_hi = 0
-    # For the constant part iterate a prefix. As c increases, the map (8)
+    # For the constant part iterate a prefix. As c increases, the passage map
     # decreases in c and increases in both previous moments. Starting at the
     # fixed point for a, the moments decrease to values bounded below by
     # 1/b and V(b). Thus one prefix bounds every subsequent cell rigorously.
@@ -353,7 +370,7 @@ def check_placement(T, R, label):
     for j, (ml, mh, vl, vh) in ((0, ramp), (h, total)):
         assert 0 < ml <= mh <= (r + j) / a
         assert 0 < vl <= vh <= (r + j) * variance(a)
-        # Certify (19), using the adverse log endpoint for each inequality.
+        # Certify the integral comparison, using the adverse log endpoint for each inequality.
         assert log_hi / delta + j / b <= ml <= mh <= log_lo / delta + j / b + a**-2
         assert (base - log_lo) / delta + j * variance(b) <= vl
         assert vh <= (base - log_hi) / delta + j * variance(b) + 4 * a**-4
@@ -389,8 +406,113 @@ def check_placement(T, R, label):
           f"joint_lower_ppm={floor(joint * 10**6)} gap_upper_ppm={ceil(gap * 10**6)}")
 
 
+def tilted_path_check():
+    """Enumerate paths conditioned on a terminal event, including returns.
+
+    The two-dimensional drift varies with both coordinates. Verify the
+    forward and reverse conditional divergences by independent joint tables.
+    All logarithms have rational arguments. Intervals use units of 1/Q.
+    """
+    T, s = 6, 2
+    moves = tuple(product((-1, 1), repeat=2))
+
+    def prob(x, e):
+        a, b = x
+        u = min(16, max(-16, 2 * a + b + 3))
+        v = min(16, max(-16, a + b - 2))
+        return F((32 - e[0] * u) * (32 - e[1] * v), 64**2)
+
+    def add(d, x, a):
+        d[x] = d.get(x, 0) + a
+
+    pairs = [{} for _ in range(T)]
+    mass = F(0)
+    for path in product(moves, repeat=T):
+        x, weight = (0, 0), F(1)
+        steps = []
+        for e in path:
+            weight *= prob(x, e)
+            y = (x[0] + e[0], x[1] + e[1])
+            steps.append((x, y, e))
+            x = y
+        if x[0] + 2 * x[1] < 4:
+            continue
+        mass += weight
+        for table, edge in zip(pairs, steps):
+            add(table, edge, weight)
+    assert 0 < mass < 1
+    # L - K - H_t + H_s - expected sum of log ratios.
+    terms, forward = [], []
+    for j, table in enumerate(pairs):
+        mu, nu = {}, {}
+        for (x, y, e), w in table.items():
+            add(mu, x, w / mass)
+            add(nu, y, w / mass)
+        assert sum(mu.values()) == sum(nu.values()) == 1
+        if j == s:
+            terms.extend((p, 1 / p) for p in mu.values())
+        for (x, y, e), w in table.items():
+            a = w / mass
+            p, r = prob(x, e), prob(y, (-e[0], -e[1]))
+            forward.append((a, a / (mu[x] * p)))
+            if j >= s:
+                terms.extend(((a, a / (nu[y] * r)), (-a, a / (mu[x] * p)),
+                              (-a, p / r)))
+    terms.extend((-p, 1 / p) for p in nu.values())
+
+    def interval(terms):
+        lo = hi = F(0)
+        for w, x in terms:
+            a, b = log_interval(x)
+            lo += min(w * a, w * b)
+            hi += max(w * a, w * b)
+        return lo, hi
+
+    lo, hi = interval(terms)
+    assert lo <= 0 <= hi and hi - lo < Q >> 70
+    lo, hi = interval(forward)
+    a, b = log_interval(1 / mass)
+    assert max(lo, a) <= min(hi, b)  # endpoint tilt is Markov
+    print("conditioned_path d=2 T=6 entropy_balance_width<2^-70")
+
+
+def block_check():
+    """Certify sufficient timing and cost inequalities without simulating the block."""
+    kappa, eps = F(1, 100), F(1, 2**60)
+    # Paley-Zygmund with threshold 1/2, then count at least m/32 successes.
+    assert (F(1, 2) - 4 * kappa)**2 / 3 >= F(1, 16)
+    c0, C0 = kappa / 64, 64
+    K = 8 * (2 + C0)
+    assert 15 * kappa < 1
+    for n, m in [(2**48, 2**86), (2**48, 2**96)]:
+        eta = F(1, n)
+        assert m >= n and F(1, 16) + F(1, 8) + F(C0, m) <= F(1, 2)
+        lo, hi = (F(x, Q) for x in log_interval(1 + n))
+        assert (m * lo > n**2) if m == n**2 else (m * hi < n**2)
+        # r*eta <= 2 log(n)/kappa + eta. Use the real H without rounding
+        # a or b by cancelling H in the upper bound for plateau cost.
+        lower_root = isqrt(m * lo.numerator // lo.denominator)
+        p_eta = eta + 4 * n / (exact_root(eps) * lower_root)
+        q_eta = K + eta + p_eta
+        assert p_eta + q_eta + 2 * hi / kappa + eta <= n / 2
+        assert eps * eta * hi <= F(1, 4)
+        # Costs divided by m*eta. Bound sqrt(ell/m) <= 1.
+        intercept = eps * hi / (2 * kappa * n) + 8 * exact_root(eps) + eta * eps * hi / n
+        assert 2 * intercept + eps <= c0 / 2  # log(2) >= 1/2
+        # (1+q+p)*eta / H <= K + 4 + 8/sqrt(eps)
+        late = intercept + eps * hi * (1 + 1 / (2 * kappa) + K + 4 + 8 / exact_root(eps))
+        assert late <= c0 * lo / 4
+    print("block deterministic_budgets=2 both_sides=1")
+
+
 def constant_checks():
     # Extremal constants in the estimates, evaluated as exact rationals.
+    for d, margin in [(1, 91), (2, 1454)]:
+        k = 4**d
+        assert k * (k * d * F(112, 81) - k + 1) - d * (k - 1)**2 == F(margin, 81)
+    assert 2 + F(8, 3) * (1 + F(17, 32)) + F(17, 8) == F(197, 24)
+    assert 1 + F(9, 8) * (1 + F(9, 16) + F(1, 4)) == F(389, 128)
+    assert F(197, 24) * F(389, 128) < 25
     assert F(2) + F(8, 3) * 2 + 4 <= 12
     assert 1 + 3 * (1 + F(3, 2) + F(1, 4)) <= 10
     assert 2 * 12 * 10 <= 16**2
@@ -406,7 +528,7 @@ def constant_checks():
 
 
 def flat_examples():
-    """Small horizons, both stepsize endpoints, and the a critical step just below the ramp threshold."""
+    """Small horizons, both stepsize endpoints, and a critical step just below the ramp threshold."""
     for T, R in ((1, 1), (16, 4), (16, 16), (63**6, 63**4)):
         eta = F(1, R)
         a = 1 / (4 * exact_root(T * eta))
@@ -438,7 +560,7 @@ def placements():
 
 
 def timing_control():
-    """Evaluate (19) at a large exact power, without iterating over cells."""
+    """Evaluate the integral comparison at a large exact power, without iterating over cells."""
     k = 2**256
     T, R = k**6, k**4
     a, b, W = F(1, 4 * k), F(1, 64), 4 * R
@@ -537,6 +659,83 @@ def terminal_dp(R, a, b, start, width, expected):
           f"avg_ppm={expected[1]} ratio_centi={expected[2]} missing<2^-40")
 
 
+def schedule_check():
+    """Exact predictable trajectories and the travel-time bounds on a ramp."""
+    a, b, foot = F(1, 8), F(1, 4), F(1, 16)
+    end = foot + b - a
+
+    def c(z):
+        return min(b, a + max(0, z - foot))
+
+    def travel(y, h):
+        # Integrate 1/c on the two flat pieces and on the intervening ramp.
+        v = y + h*c(y)
+        flat = (min(v, foot) - min(y, foot))/a
+        flat += (max(v, end) - max(y, end))/b
+        ratio = c(v) / c(y)
+        lo, hi = log_interval(1+h)
+        assert h - h*h/2 <= F(lo, Q)
+        L, R = log_interval(ratio)
+        if ratio == 1+h:
+            assert not flat  # Exact equality on the ramp.
+        else:
+            assert F(hi, Q) <= flat + F(L, Q)
+        if ratio == 1:
+            assert flat == h  # Exact equality on a flat piece.
+        else:
+            assert flat + F(R, Q) <= h
+        return flat, ratio
+
+    # Cross the foot, stay on the ramp, and cross the top, respectively.
+    assert travel(F(3, 64), F(1, 4)) == (F(1, 8), F(9, 8))
+    assert travel(F(1, 8), F(1, 4)) == (0, F(5, 4))
+    assert travel(F(5, 32), F(1, 4)) == (F(3, 32), F(8, 7))
+
+    mass = mean = second = predicted = F(0)
+    for signs in product((-1, 1), repeat=8):
+        x = [F(0)]
+        steps = []
+        prob, noise, radius, variance_sum = F(1), F(0), F(0), F(0)
+        for j, e in enumerate(signs):
+            h = F(1, 4) if not j or signs[j-1] > 0 else F(1, 8)
+            steps.append(h)
+            drift = c(x[-1])
+            prob *= (1 + e * drift) / 2
+            noise += h * (e - drift)
+            variance_sum += h**2 * (1 - drift**2)
+            radius = max(radius, abs(noise))
+            x.append(x[-1] + e * h)
+        assert 1 <= sum(steps) <= 2 and sum(h*h for h in steps) <= 1
+        low, high = -radius, radius
+        for j, h in enumerate(steps):
+            for y in (low, high, x[j]):
+                travel(y, h)
+            low += h * c(low)
+            high += h * c(high)
+            assert low <= x[j+1] <= high
+        mass += prob
+        mean += prob * noise
+        second += prob * noise**2
+        predicted += prob * variance_sum
+    assert mass == 1 and mean == 0 and 0 < second == predicted <= 1
+
+    # Both branches of the actual placement for unit gap and square budget.
+    delta = F(1, 4096)
+    for n, width, rising in [(1, 0, False), (2**20, 3071, True)]:
+        H = 1 + width + exact_root(n)
+        a2, b2 = delta / n, delta / min(n, H)
+        p = 4 / exact_root(a2)
+        lr, ur = log_interval(exact_root(b2 / a2))
+        slack = n - width - p - F(1, 2)
+        if rising:
+            assert slack >= F(ur, Q) and b2 > a2
+            assert n*a2 + b2*(F(3, 2) + width + 2*p) < 1
+        else:
+            assert slack < F(lr, Q) and n < 2*(width + p)
+            assert n*a2 + 4*exact_root(a2) + a2/2 < 1
+    print("schedule T=8 predictable_paths=256 clock=flat,ramp,both_joins placements=2")
+
+
 def main():
     if not __debug__:
         raise SystemExit("Run without -O so that checks are enabled.")
@@ -545,6 +744,9 @@ def main():
     passage_check()
     check_edges()
     check_embedding()
+    tilted_path_check()
+    block_check()
+    schedule_check()
     placements()
     timing_control()
     terminal_dp(64, 4, 11, 201, 289, (20810, 9254, 224))

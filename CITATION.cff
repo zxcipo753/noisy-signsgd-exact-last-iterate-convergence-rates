@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "Please cite the accompanying paper when using these results or verification code."
 title: "Sharp last-iterate and time-average rates for noisy SignSGD"
+version: "1.1.0"
 type: software
-version: "v1.0.0"
 date-released: "2026-12-28"
 repository-code: "https://github.com/zxcipo753/noisy-signsgd-exact-last-iterate-convergence-rates"
 authors:
@@ -19,6 +19,7 @@ keywords:
   - last-iterate convergence
   - uniform noise
   - first-passage times
+  - entropy production
 preferred-citation:
   type: article
   title: "Sharp last-iterate and time-average rates for noisy SignSGD"
